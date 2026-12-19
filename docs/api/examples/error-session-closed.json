@@ -1,0 +1,4 @@
+{
+  "code": "session_closed",
+  "detail": "The session no longer accepts players."
+}

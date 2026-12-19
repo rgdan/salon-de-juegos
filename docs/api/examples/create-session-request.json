@@ -1,0 +1,16 @@
+{
+  "rounds": [
+    {
+      "game": "memory",
+      "config": {
+        "pairs": 6
+      }
+    },
+    {
+      "game": "connect4",
+      "config": {
+        "tokens": "sun_moon"
+      }
+    }
+  ]
+}

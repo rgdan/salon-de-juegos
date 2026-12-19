@@ -1,0 +1,67 @@
+{
+  "results": [
+    {
+      "id": "7b1c1a52-3f0e-4d55-9a6c-2f1e8d0b4a11",
+      "revision": 7,
+      "status": "active",
+      "players": [
+        {
+          "seat": 0,
+          "nick": "Luna"
+        },
+        {
+          "seat": 1,
+          "nick": "Alex"
+        }
+      ],
+      "progress": {
+        "index": 0,
+        "total": 2
+      },
+      "scores": [
+        {
+          "seat": 0,
+          "points": 0
+        },
+        {
+          "seat": 1,
+          "points": 0
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "0a8f3c66-91d4-4e2b-a7c5-d2e61b8f9a44",
+      "revision": 58,
+      "status": "finished",
+      "players": [
+        {
+          "seat": 0,
+          "nick": "Luna"
+        },
+        {
+          "seat": 1,
+          "nick": "Alex"
+        }
+      ],
+      "progress": {
+        "index": 1,
+        "total": 2
+      },
+      "scores": [
+        {
+          "seat": 0,
+          "points": 6
+        },
+        {
+          "seat": 1,
+          "points": 0
+        }
+      ],
+      "result": {
+        "outcome": "win",
+        "winner_seat": 0
+      }
+    }
+  ]
+}

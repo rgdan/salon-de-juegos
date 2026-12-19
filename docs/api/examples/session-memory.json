@@ -1,0 +1,200 @@
+{
+  "id": "7b1c1a52-3f0e-4d55-9a6c-2f1e8d0b4a11",
+  "code": null,
+  "revision": 7,
+  "status": "active",
+  "phase": "playing",
+  "viewer_seat": 0,
+  "players": [
+    {
+      "seat": 0,
+      "nick": "Luna"
+    },
+    {
+      "seat": 1,
+      "nick": "Alex"
+    }
+  ],
+  "progress": {
+    "index": 0,
+    "total": 2
+  },
+  "scores": [
+    {
+      "seat": 0,
+      "points": 0
+    },
+    {
+      "seat": 1,
+      "points": 0
+    }
+  ],
+  "next_game": null,
+  "round": {
+    "game": "memory",
+    "config": {
+      "pairs": 6
+    },
+    "step": "play",
+    "board": {
+      "rows": 3,
+      "columns": 4,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "state": "matched",
+          "appearance": {
+            "color": "green",
+            "symbol": "square"
+          },
+          "seat": 0
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "state": "matched",
+          "appearance": {
+            "color": "green",
+            "symbol": "square"
+          },
+          "seat": 0
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "revealed",
+          "appearance": {
+            "color": "amber",
+            "symbol": "star"
+          },
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "state": "hidden",
+          "appearance": null,
+          "seat": null
+        }
+      ],
+      "controls": null
+    },
+    "turn": 0,
+    "score": [
+      {
+        "seat": 0,
+        "points": 1
+      },
+      {
+        "seat": 1,
+        "points": 0
+      }
+    ],
+    "available_actions": [
+      {
+        "type": "reveal",
+        "row": 0,
+        "column": 0
+      },
+      {
+        "type": "reveal",
+        "row": 0,
+        "column": 2
+      },
+      {
+        "type": "reveal",
+        "row": 0,
+        "column": 3
+      },
+      {
+        "type": "reveal",
+        "row": 1,
+        "column": 0
+      },
+      {
+        "type": "reveal",
+        "row": 1,
+        "column": 2
+      },
+      {
+        "type": "reveal",
+        "row": 1,
+        "column": 3
+      },
+      {
+        "type": "reveal",
+        "row": 2,
+        "column": 1
+      },
+      {
+        "type": "reveal",
+        "row": 2,
+        "column": 2
+      },
+      {
+        "type": "reveal",
+        "row": 2,
+        "column": 3
+      }
+    ],
+    "result": null
+  },
+  "result": null
+}

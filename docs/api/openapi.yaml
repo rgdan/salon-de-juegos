@@ -1,0 +1,902 @@
+openapi: 3.1.0
+info:
+  title: Salón de Juegos API
+  version: 1.0.0
+  description: |
+    Contrato HTTP v1 entre la interfaz (Next.js) y el procesador de peticiones (Django REST Framework).
+
+    - Todas las rutas cuelgan de `/api/v1/` y exigen `Authorization: Bearer <token>`.
+    - La identidad sale del `sub` del JWT de Supabase. Ningún cuerpo ni parámetro la lleva.
+    - El procesador solo enruta y transforma HTTP. El servicio de sesión y el validador toman las decisiones de aplicación y de juego.
+    - Filas y columnas se numeran **desde cero** en el API. La interfaz las etiqueta desde uno.
+    - Toda falla responde `{"code": "...", "detail": "..."}`. La interfaz traduce por `code`; `detail` es solo informativo.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Desarrollo local
+security:
+  - bearerAuth: []
+tags:
+  - name: me
+    description: Perfil de la cuenta autenticada
+  - name: sessions
+    description: Sesiones de dos jugadores
+  - name: play
+    description: Jugadas y cambios de sesión
+paths:
+  /me/:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Perfil de la cuenta autenticada
+      description: |
+        **Acceso:** cualquier cuenta autenticada; solo ve su propio perfil. La identidad sale del `sub` del token.
+        Una cuenta nueva ve `points: 0` y `level: beginner`.
+      responses:
+        '200':
+          description: Perfil guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                nuevo:
+                  summary: Perfil recuperado
+                  externalValue: ./examples/me.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Guardar nick e idioma
+      description: |
+        **Acceso:** solo el perfil de la cuenta autenticada. Únicamente `nick` e `language` son editables.
+        Un nick vacío o de solo espacios responde `400`. La respuesta trae los valores guardados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+            examples:
+              guardar:
+                externalValue: ./examples/profile-update-request.json
+      responses:
+        '200':
+          description: Valores guardados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                guardado:
+                  externalValue: ./examples/me.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /sessions/:
+    get:
+      tags: [sessions]
+      operationId: listSessions
+      summary: Mis sesiones
+      description: |
+        **Acceso:** lista únicamente las sesiones en las que participa la cuenta autenticada,
+        en cualquier estado (esperando, activa, suspendida, cancelada o terminada).
+      responses:
+        '200':
+          description: Sesiones propias.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+              examples:
+                mis_sesiones:
+                  externalValue: ./examples/sessions-list.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: Alojar una sesión
+      description: |
+        **Acceso:** cualquier cuenta autenticada, que queda como anfitrión (asiento `0`).
+        La lista debe tener al menos dos partidas y los parámetros de cada una deben estar entre
+        las opciones del juego; si no, responde `400`. El servidor genera el código de seis
+        caracteres, que solo recibe el anfitrión mientras la sesión espera.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+            examples:
+              mixta:
+                summary: Memoria y 4 en Línea
+                externalValue: ./examples/create-session-request.json
+      responses:
+        '201':
+          description: Sesión creada, en espera del segundo jugador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                en_espera:
+                  externalValue: ./examples/session-waiting.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /sessions/join/:
+    post:
+      tags: [sessions]
+      operationId: joinSession
+      summary: Unirse con un código
+      description: |
+        **Acceso:** cualquier cuenta autenticada. El código solo sirve para ingresar; las
+        peticiones posteriores usan el `id` interno de la sesión. El servidor ignora espacios
+        en los extremos y mayúsculas. Solo se admiten jugadores nuevos en sesiones en espera.
+        Si la cuenta ya participa, recupera su sesión sin ocupar otro lugar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+            examples:
+              codigo:
+                externalValue: ./examples/join-request.json
+      responses:
+        '200':
+          description: La sesión, vista por quien ingresó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                memoria_activa:
+                  summary: Al entrar el segundo jugador se activa la primera partida
+                  externalValue: ./examples/session-memory.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: "`invalid_code` · El código no corresponde a ninguna sesión."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                codigo_invalido:
+                  externalValue: ./examples/error-invalid-code.json
+        '409':
+          description: "`room_full` si ya hay dos jugadores; `session_closed` si la sesión dejó de aceptar ingresos."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                sala_llena:
+                  externalValue: ./examples/error-room-full.json
+                sesion_cerrada:
+                  externalValue: ./examples/error-session-closed.json
+  /sessions/{id}/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      tags: [sessions]
+      operationId: getSession
+      summary: Leer una sesión
+      description: |
+        **Acceso:** solo los participantes. Una cuenta ajena recibe `403`.
+        Devuelve la proyección visible para quien consulta: el estado privado del motor nunca sale
+        (en Memoria, una carta oculta no trae color ni símbolo). Es la misma forma que devuelve toda
+        mutación exitosa. Para sincronizar, el cliente descarta respuestas con una `revision` menor
+        que la que ya tiene.
+      responses:
+        '200':
+          description: Proyección de la sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                memoria:
+                  summary: Memoria 3 × 4 con una carta revelada
+                  externalValue: ./examples/session-memory.json
+                connect4:
+                  summary: 4 en Línea 6 × 7 esperando al rival
+                  externalValue: ./examples/session-connect4.json
+                entre_rondas:
+                  summary: Resultado de una ronda y siguiente partida pendiente
+                  externalValue: ./examples/session-between-rounds.json
+                terminada:
+                  summary: Sesión terminada con resultado final
+                  externalValue: ./examples/session-finished.json
+                en_espera:
+                  summary: Anfitrión esperando, con código
+                  externalValue: ./examples/session-waiting.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /sessions/{id}/moves/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [play]
+      operationId: playMove
+      summary: Enviar una jugada
+      description: |
+        **Acceso:** solo los participantes. El cliente envía la jugada y la `revision` que vio.
+        El servidor comprueba actor, fase, turno y revisión dentro de una transacción; si algo falla,
+        el estado anterior se conserva. Dos jugadas concurrentes sobre la misma revisión aceptan, a lo
+        sumo, una.
+
+        ```text
+        DRF recibe y valida el JSON → servicio de jugada → proyección visible → JSON
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+            examples:
+              memoria_revelar:
+                summary: Revelar la casilla fila 0, columna 0
+                externalValue: ./examples/move-request-memory-reveal.json
+              connect4_soltar:
+                summary: Soltar una ficha en la columna 2
+                externalValue: ./examples/move-request-connect4-drop.json
+      responses:
+        '200':
+          description: Jugada aplicada. Misma proyección que la lectura, con la nueva `revision`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                connect4:
+                  externalValue: ./examples/session-connect4.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: "`stale_revision` si la revisión ya no es la vigente; `session_not_active` si la sesión está suspendida, terminada o cancelada."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                revision_vencida:
+                  externalValue: ./examples/error-stale-revision.json
+        '422':
+          description: "Jugada inválida (`invalid_move`, `column_full`) o fuera de turno (`not_your_turn`)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                columna_llena:
+                  externalValue: ./examples/error-column-full.json
+  /sessions/{id}/actions/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [play]
+      operationId: sessionAction
+      summary: Suspender, reanudar, cancelar o avanzar
+      description: |
+        **Acceso:** solo los participantes. Reglas de estado:
+
+        - `suspend`: cualquier participante, con la sesión activa.
+        - `resume`: cualquier participante, con la sesión suspendida.
+        - `cancel`: cualquier participante si está activa o suspendida; solo el anfitrión si está en espera. Es terminal.
+        - `advance`: solo el anfitrión, entre rondas. Repetirla no avanza dos veces.
+
+        Un cambio incompatible, o con una `revision` vencida, responde `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionActionRequest'
+            examples:
+              avanzar:
+                externalValue: ./examples/session-action-request.json
+      responses:
+        '200':
+          description: Cambio aplicado. Misma proyección que la lectura, con la nueva `revision`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                terminada:
+                  externalValue: ./examples/session-finished.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: "`stale_revision`, `session_not_active` u otro conflicto con el estado actual."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                revision_vencida:
+                  externalValue: ./examples/error-stale-revision.json
+components:
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      description: ID interno de la sesión (no el código de ingreso).
+      schema:
+        type: string
+        format: uuid
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Supabase Auth. Falta, firma inválida, vencido o emitido para otro proyecto responde `401`.
+  schemas:
+    ErrorCode:
+      type: string
+      description: |
+        Código de aplicación estable y localizable. Un código desconocido se muestra con un mensaje genérico.
+        `not_implemented` (`501`) es transitorio: lo devuelve una ruta cuyo servicio todavía no está conectado.
+      enum:
+        - bad_request
+        - unauthenticated
+        - forbidden
+        - not_found
+        - conflict
+        - stale_revision
+        - invalid_code
+        - room_full
+        - session_closed
+        - session_not_active
+        - invalid_move
+        - column_full
+        - not_your_turn
+        - not_implemented
+    Error:
+      type: object
+      required: [code, detail]
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        detail:
+          type: string
+          description: Texto informativo; no forma parte del contrato.
+        errors:
+          type: object
+          additionalProperties: true
+          description: Solo en `400`. Errores de validación por campo.
+    Seat:
+      type: integer
+      enum: [0, 1]
+      description: Asiento dentro de la sesión. El `0` es el anfitrión.
+    Game:
+      type: string
+      enum: [memory, connect4]
+    Language:
+      type: string
+      enum: [es, en]
+    Level:
+      type: string
+      enum: [beginner, intermediate, advanced]
+      description: Principiante de 0 a 9 puntos, Intermedio de 10 a 24 y Avanzado desde 25.
+    Profile:
+      type: object
+      required: [nick, language, points, level]
+      properties:
+        nick:
+          type: [string, 'null']
+          description: "`null` hasta que la persona guarda uno."
+        language:
+          $ref: '#/components/schemas/Language'
+        points:
+          type: integer
+          minimum: 0
+        level:
+          $ref: '#/components/schemas/Level'
+    ProfileUpdate:
+      type: object
+      description: Solo `nick` e `language` son editables. Cualquier otro campo responde `400`.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nick:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: '\S'
+          description: No puede ser vacío ni estar compuesto solo por espacios.
+        language:
+          $ref: '#/components/schemas/Language'
+    Player:
+      type: object
+      required: [seat, nick]
+      properties:
+        seat:
+          $ref: '#/components/schemas/Seat'
+        nick:
+          type: [string, 'null']
+    Score:
+      type: object
+      required: [seat, points]
+      properties:
+        seat:
+          $ref: '#/components/schemas/Seat'
+        points:
+          type: integer
+          minimum: 0
+    SessionStatus:
+      type: string
+      enum: [waiting, active, suspended, cancelled, finished]
+    Outcome:
+      type: string
+      enum: [win, draw]
+    Appearance:
+      type: object
+      required: [color, symbol]
+      description: Color y símbolo se entregan juntos para reconocerlos sin percibir el color.
+      properties:
+        color:
+          type: string
+        symbol:
+          type: string
+    Cell:
+      type: object
+      required: [row, column, state, appearance, seat]
+      properties:
+        row:
+          type: integer
+          minimum: 0
+          description: Desde cero. La fila `0` es la de arriba.
+        column:
+          type: integer
+          minimum: 0
+          description: Desde cero. La columna `0` es la de la izquierda.
+        state:
+          type: string
+          enum: [hidden, revealed, matched, empty, filled]
+        appearance:
+          description: "`null` en una casilla oculta o vacía. Nunca revela color ni símbolo de una carta oculta."
+          oneOf:
+            - $ref: '#/components/schemas/Appearance'
+            - type: 'null'
+        seat:
+          description: Asiento que encontró el par o puso la ficha. `null` si no aplica.
+          oneOf:
+            - $ref: '#/components/schemas/Seat'
+            - type: 'null'
+    Control:
+      type: object
+      required: [type, column, enabled]
+      description: Control opcional sobre una columna del tablero.
+      properties:
+        type:
+          type: string
+          const: drop
+        column:
+          type: integer
+          minimum: 0
+        enabled:
+          type: boolean
+    Board:
+      type: object
+      required: [rows, columns, cells, controls]
+      properties:
+        rows:
+          type: integer
+          minimum: 1
+        columns:
+          type: integer
+          minimum: 1
+        cells:
+          type: array
+          description: Todas las casillas, con sus coordenadas explícitas, sin importar el orden.
+          items:
+            $ref: '#/components/schemas/Cell'
+        controls:
+          description: "`null` si el tablero no tiene controles propios."
+          oneOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/Control'
+            - type: 'null'
+    RevealAction:
+      type: object
+      required: [type, row, column]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: reveal
+        row:
+          type: integer
+          minimum: 0
+        column:
+          type: integer
+          minimum: 0
+    HidePairAction:
+      type: object
+      required: [type]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: hide_pair
+    DropAction:
+      type: object
+      required: [type, column]
+      additionalProperties: false
+      description: La fila la calcula el motor. Un cuerpo que intente fijarla responde `400`.
+      properties:
+        type:
+          type: string
+          const: drop
+        column:
+          type: integer
+          minimum: 0
+    Action:
+      description: Acción de juego. Es la misma forma para las jugadas enviadas y para `available_actions`.
+      oneOf:
+        - $ref: '#/components/schemas/RevealAction'
+        - $ref: '#/components/schemas/HidePairAction'
+        - $ref: '#/components/schemas/DropAction'
+      discriminator:
+        propertyName: type
+        mapping:
+          reveal: '#/components/schemas/RevealAction'
+          hide_pair: '#/components/schemas/HidePairAction'
+          drop: '#/components/schemas/DropAction'
+    MemoryConfig:
+      type: object
+      required: [pairs]
+      additionalProperties: false
+      properties:
+        pairs:
+          type: integer
+          enum: [6, 8]
+          description: 6 pares para 3 × 4 u 8 pares para 4 × 4.
+    Connect4Config:
+      type: object
+      required: [tokens]
+      additionalProperties: false
+      properties:
+        tokens:
+          type: string
+          enum: [sun_moon, circle_diamond]
+    MemoryRoundConfig:
+      type: object
+      required: [game, config]
+      additionalProperties: false
+      properties:
+        game:
+          type: string
+          const: memory
+        config:
+          $ref: '#/components/schemas/MemoryConfig'
+    Connect4RoundConfig:
+      type: object
+      required: [game, config]
+      additionalProperties: false
+      properties:
+        game:
+          type: string
+          const: connect4
+        config:
+          $ref: '#/components/schemas/Connect4Config'
+    RoundConfig:
+      oneOf:
+        - $ref: '#/components/schemas/MemoryRoundConfig'
+        - $ref: '#/components/schemas/Connect4RoundConfig'
+      discriminator:
+        propertyName: game
+        mapping:
+          memory: '#/components/schemas/MemoryRoundConfig'
+          connect4: '#/components/schemas/Connect4RoundConfig'
+    RoundResult:
+      type: object
+      required: [outcome, winner_seat, points]
+      properties:
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        winner_seat:
+          oneOf:
+            - $ref: '#/components/schemas/Seat'
+            - type: 'null'
+        points:
+          type: array
+          description: Puntos de sesión obtenidos en esta ronda. 3 por victoria, 1 por empate, 0 por derrota.
+          items:
+            $ref: '#/components/schemas/Score'
+    Round:
+      type: object
+      required: [game, config, step, board, turn, score, available_actions, result]
+      description: Ronda visible para quien consulta. Excluye el estado privado del motor.
+      properties:
+        game:
+          $ref: '#/components/schemas/Game'
+        config:
+          oneOf:
+            - $ref: '#/components/schemas/MemoryConfig'
+            - $ref: '#/components/schemas/Connect4Config'
+        step:
+          type: string
+          enum: [play, hide_pending, over]
+          description: "`hide_pending` solo en Memoria: hay un fallo visible hasta que el siguiente jugador oculta el par."
+        board:
+          $ref: '#/components/schemas/Board'
+        turn:
+          description: Asiento con el turno. `null` cuando la ronda terminó.
+          oneOf:
+            - $ref: '#/components/schemas/Seat'
+            - type: 'null'
+        score:
+          description: Marcador dentro de la ronda (pares en Memoria). `null` si el juego no lo usa.
+          oneOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/Score'
+            - type: 'null'
+        available_actions:
+          type: array
+          description: Acciones que puede enviar quien consulta ahora. Vacía si no le toca jugar.
+          items:
+            $ref: '#/components/schemas/Action'
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/RoundResult'
+            - type: 'null'
+    Progress:
+      type: object
+      required: [index, total]
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          description: Ronda actual, desde cero.
+        total:
+          type: integer
+          minimum: 2
+    SessionResult:
+      type: object
+      required: [outcome, winner_seat]
+      description: Resultado final. Los totales están en `scores`.
+      properties:
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        winner_seat:
+          oneOf:
+            - $ref: '#/components/schemas/Seat'
+            - type: 'null'
+    SessionProjection:
+      type: object
+      required:
+        - id
+        - code
+        - revision
+        - status
+        - phase
+        - viewer_seat
+        - players
+        - progress
+        - scores
+        - next_game
+        - round
+        - result
+      description: |
+        Forma única de la sesión. La devuelven `GET /sessions/{id}/`, el ingreso por código y toda mutación exitosa.
+        Nunca incluye el estado privado del motor.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID interno. Las peticiones posteriores al ingreso lo usan en lugar del código.
+        code:
+          description: Código de ingreso. Solo lo recibe el anfitrión mientras la sesión espera; en otro caso es `null`.
+          oneOf:
+            - type: string
+              pattern: '^[A-Z0-9]{6}$'
+            - type: 'null'
+        revision:
+          type: integer
+          minimum: 0
+          description: Monotónica. Se envía de vuelta en cada mutación.
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        phase:
+          description: "`playing` durante una ronda, `between_rounds` entre rondas. `null` en cualquier otro estado."
+          oneOf:
+            - type: string
+              enum: [playing, between_rounds]
+            - type: 'null'
+        viewer_seat:
+          $ref: '#/components/schemas/Seat'
+        players:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Player'
+        progress:
+          $ref: '#/components/schemas/Progress'
+        scores:
+          type: array
+          description: Puntos acumulados por jugador, uno por asiento.
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Score'
+        next_game:
+          description: Juego de la próxima ronda cuando la fase es `between_rounds`; en otro caso `null`.
+          oneOf:
+            - $ref: '#/components/schemas/Game'
+            - type: 'null'
+        round:
+          description: "`null` mientras la sesión espera o fue cancelada antes de empezar."
+          oneOf:
+            - $ref: '#/components/schemas/Round'
+            - type: 'null'
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/SessionResult'
+            - type: 'null'
+    SessionSummary:
+      type: object
+      required: [id, revision, status, players, progress, scores, result]
+      description: Resumen para "Mis sesiones". Para el detalle se lee `/sessions/{id}/`.
+      properties:
+        id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/Player'
+        progress:
+          $ref: '#/components/schemas/Progress'
+        scores:
+          type: array
+          items:
+            $ref: '#/components/schemas/Score'
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/SessionResult'
+            - type: 'null'
+    SessionList:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+    CreateSessionRequest:
+      type: object
+      required: [rounds]
+      additionalProperties: false
+      properties:
+        rounds:
+          type: array
+          minItems: 2
+          maxItems: 20
+          description: Lista ordenada de partidas. Menos de dos responde `400`.
+          items:
+            $ref: '#/components/schemas/RoundConfig'
+    JoinRequest:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: El servidor elimina espacios en los extremos y pasa a mayúsculas antes de buscarlo.
+    MoveRequest:
+      type: object
+      required: [revision, action]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          description: Revisión que el cliente vio. Si ya no es la vigente responde `409 stale_revision`.
+        action:
+          $ref: '#/components/schemas/Action'
+    SessionActionRequest:
+      type: object
+      required: [revision, type]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        type:
+          type: string
+          enum: [suspend, resume, cancel, advance]
+          description: "`advance` pasa a la siguiente partida y solo lo puede pedir el anfitrión."
+  responses:
+    BadRequest:
+      description: "`400` · Formato del cuerpo o de los parámetros inválido."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: bad_request
+            detail: Invalid request.
+            errors:
+              revision: [This field is required.]
+    Unauthenticated:
+      description: "`401` · Token ausente, inválido, vencido o de otro proyecto."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthenticated
+            detail: Authentication credentials were not provided.
+    Forbidden:
+      description: "`403` · La cuenta no participa en la sesión."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: forbidden
+            detail: You do not have access to this session.
+    NotFound:
+      description: "`404` · El recurso no existe."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: not_found
+            detail: Not found.
+    StaleRevision:
+      description: "`409` · La revisión enviada ya no es la vigente u otro conflicto de estado."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: stale_revision
+            detail: The session changed. Refresh and try again.
+    InvalidMove:
+      description: "`422` · Jugada rechazada. El estado anterior se conserva."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: column_full
+            detail: The column has no free cells.

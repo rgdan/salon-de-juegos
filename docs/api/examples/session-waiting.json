@@ -1,0 +1,31 @@
+{
+  "id": "5d2e1a52-3f0e-4d55-9a6c-2f1e8d0b4a11",
+  "code": "K7M2Q9",
+  "revision": 0,
+  "status": "waiting",
+  "phase": null,
+  "viewer_seat": 0,
+  "players": [
+    {
+      "seat": 0,
+      "nick": "Luna"
+    }
+  ],
+  "progress": {
+    "index": 0,
+    "total": 2
+  },
+  "scores": [
+    {
+      "seat": 0,
+      "points": 0
+    },
+    {
+      "seat": 1,
+      "points": 0
+    }
+  ],
+  "next_game": null,
+  "round": null,
+  "result": null
+}

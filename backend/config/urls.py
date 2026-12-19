@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -12,4 +12,5 @@ def health(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/health/", health),
+    path("api/v1/", include("api.urls")),
 ]

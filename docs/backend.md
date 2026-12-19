@@ -50,6 +50,21 @@ curl -fsS http://localhost:8000/api/v1/health/
 
 La respuesta esperada es `{"status":"ok"}`. El resultado de `migrate` comprueba la conexión a Postgres.
 
+## Contrato HTTP
+
+El contrato v1 vive en [`docs/api/openapi.yaml`](api/openapi.yaml) y se escribe a mano. Las rutas cuelgan de `/api/v1/` y exigen `Authorization: Bearer <token>`.
+
+| Ruta | Uso |
+| --- | --- |
+| `GET/PATCH /me/` | Perfil: nick, idioma, puntos y nivel |
+| `GET/POST /sessions/` | Mis sesiones y alojar una sesión |
+| `POST /sessions/join/` | Unirse con un código |
+| `GET /sessions/{id}/` | Leer la sesión |
+| `POST /sessions/{id}/moves/` | Enviar una jugada con la `revision` vista |
+| `POST /sessions/{id}/actions/` | Suspender, reanudar, cancelar o avanzar |
+
+Las vistas solo enrutan y transforman HTTP. Las decisiones de aplicación y de juego pasan por los servicios de `backend/api/services.py`, que se eligen con `API_PROFILE_SERVICE` y `API_SESSION_SERVICE` en `settings.py`. Mientras una historia no conecte el suyo, la ruta responde `501 not_implemented`.
+
 ## Despliegue
 
 En Vercel, usa `backend/` como **Root Directory**. Configura la clave Django y la URI de Postgres en las variables privadas del proyecto, establece `DEBUG=False` y agrega el hostname del API a `ALLOWED_HOSTS`. En `CORS_ALLOWED_ORIGINS`, agrega el origen HTTPS del frontend sin barra final. Para Vercel Functions usa el **Transaction pooler**, desactiva los prepared statements en el driver y los cursores de servidor en Django en esa conexión. Para aplicar migraciones desde tu terminal, usa la conexión del entorno correspondiente en modo sesión. [Conexiones a Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Django con un pool transaccional](https://docs.djangoproject.com/en/5.2/ref/databases/#transaction-pooling-and-server-side-cursors)
