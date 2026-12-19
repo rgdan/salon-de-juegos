@@ -22,8 +22,8 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from .errors import ApiError, ErrorCode
-from .models import GameSession
+from ..errors import ApiError, ErrorCode
+from ..models import GameSession
 
 
 @dataclass

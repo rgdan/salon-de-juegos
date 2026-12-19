@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from django.utils import timezone
 
-from .errors import ApiError, ErrorCode
-from .models import GameRound, RoundStatus, SessionStatus
+from ..errors import ApiError, ErrorCode
+from ..models import GameRound, RoundStatus, SessionStatus
 from .transactions import Access
 
 TERMINAL = (SessionStatus.CANCELLED, SessionStatus.FINISHED)

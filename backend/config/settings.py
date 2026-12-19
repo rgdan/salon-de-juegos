@@ -136,4 +136,4 @@ REST_FRAMEWORK = {
 # Servicios que atienden las rutas de `api` (ver api/services.py). Cada historia
 # que implemente uno apunta aqui a su clase; lo que no este conectado responde 501.
 API_PROFILE_SERVICE = "api.services.UnavailableProfileService"
-API_SESSION_SERVICE = "api.session_service.DatabaseSessionService"
+API_SESSION_SERVICE = "api.sessions.service.DatabaseSessionService"

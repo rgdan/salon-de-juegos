@@ -17,9 +17,9 @@ from __future__ import annotations
 from typing import Any
 
 from .lifecycle import ACTIONS
-from .models import GameSession
-from .services import UnavailableSessionService
-from .session_projection import project, summarize
+from ..models import GameSession
+from ..services import UnavailableSessionService
+from .projection import project, summarize
 from .transactions import locked_session, read_session
 
 

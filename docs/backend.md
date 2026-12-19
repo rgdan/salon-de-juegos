@@ -85,7 +85,7 @@ La migración `0002` activa Row Level Security sin políticas y revoca los permi
 
 Suspender y reanudar no tocan la fase, la partida actual ni su estado, por eso al reanudar vuelven exactos el turno, el tablero, el marcador y, en Memoria, una carta revelada o un par pendiente.
 
-Todo cambio sobre una sesión pasa por `locked_session` (`backend/api/transactions.py`): bloquea la fila, comprueba acceso y `revision`, y sube la `revision` al confirmar. Dos cambios simultáneos dejan un único estado y el otro recibe `409 stale_revision`. Las jugadas y el avance deben usar la misma función.
+Todo cambio sobre una sesión pasa por `locked_session` (`backend/api/sessions/transactions.py`): bloquea la fila, comprueba acceso y `revision`, y sube la `revision` al confirmar. Dos cambios simultáneos dejan un único estado y el otro recibe `409 stale_revision`. Las jugadas y el avance deben usar la misma función.
 
 El tablero de cada ronda lo entrega el motor registrado en `backend/api/engines.py` por juego y versión. Mientras un motor no esté registrado, leer una sesión con partida en curso responde `501 not_implemented`.
 
