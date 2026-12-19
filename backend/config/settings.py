@@ -132,3 +132,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
 }
+
+# Servicios que atienden las rutas de `api` (ver api/services.py). Cada historia
+# que implemente uno apunta aqui a su clase; mientras tanto responden 501.
+API_PROFILE_SERVICE = "api.services.UnavailableProfileService"
+API_SESSION_SERVICE = "api.services.UnavailableSessionService"

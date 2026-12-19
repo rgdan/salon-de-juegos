@@ -30,6 +30,9 @@ class ErrorCode(str, Enum):
     NOT_YOUR_TURN = "not_your_turn"  # 422 actor distinto al del turno
     SESSION_NOT_ACTIVE = "session_not_active"  # 409 sesion suspendida, terminada o cancelada
 
+    # Transitorio: el servicio aun no esta conectado (ver api/services.py)
+    NOT_IMPLEMENTED = "not_implemented"  # 501
+
 
 # Estado HTTP asociado a cada codigo.
 HTTP_STATUS = {
@@ -46,6 +49,7 @@ HTTP_STATUS = {
     ErrorCode.COLUMN_FULL: 422,
     ErrorCode.NOT_YOUR_TURN: 422,
     ErrorCode.SESSION_NOT_ACTIVE: 409,
+    ErrorCode.NOT_IMPLEMENTED: 501,
 }
 
 
