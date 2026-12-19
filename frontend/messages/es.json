@@ -1,0 +1,12 @@
+{
+  "Common": {
+    "title": "Salón de Juegos",
+    "host": "Alojar partida",
+    "language": "Idioma"
+  },
+  "Errors": {
+    "room_full": "La sala está llena.",
+    "stale_revision": "La sesión cambió. Actualiza e inténtalo de nuevo.",
+    "unknown": "Algo salió mal. Inténtalo de nuevo."
+  }
+}

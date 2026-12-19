@@ -1,0 +1,12 @@
+{
+  "Common": {
+    "title": "Game Room",
+    "host": "Host game",
+    "language": "Language"
+  },
+  "Errors": {
+    "room_full": "The room is full.",
+    "stale_revision": "The session changed. Refresh and try again.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
