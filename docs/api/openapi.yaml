@@ -22,8 +22,334 @@ tags:
     description: Sesiones de dos jugadores
   - name: play
     description: Jugadas y cambios de sesión
-paths: {}
+paths:
+  /me/:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Perfil de la cuenta autenticada
+      description: |
+        **Acceso:** cualquier cuenta autenticada; solo ve su propio perfil. La identidad sale del `sub` del token.
+        Una cuenta nueva ve `points: 0` y `level: beginner`.
+      responses:
+        '200':
+          description: Perfil guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                nuevo:
+                  summary: Perfil recuperado
+                  externalValue: ./examples/me.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Guardar nick e idioma
+      description: |
+        **Acceso:** solo el perfil de la cuenta autenticada. Únicamente `nick` e `language` son editables.
+        Un nick vacío o de solo espacios responde `400`. La respuesta trae los valores guardados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+            examples:
+              guardar:
+                externalValue: ./examples/profile-update-request.json
+      responses:
+        '200':
+          description: Valores guardados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                guardado:
+                  externalValue: ./examples/me.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /sessions/:
+    get:
+      tags: [sessions]
+      operationId: listSessions
+      summary: Mis sesiones
+      description: |
+        **Acceso:** lista únicamente las sesiones en las que participa la cuenta autenticada,
+        en cualquier estado (esperando, activa, suspendida, cancelada o terminada).
+      responses:
+        '200':
+          description: Sesiones propias.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+              examples:
+                mis_sesiones:
+                  externalValue: ./examples/sessions-list.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: Alojar una sesión
+      description: |
+        **Acceso:** cualquier cuenta autenticada, que queda como anfitrión (asiento `0`).
+        La lista debe tener al menos dos partidas y los parámetros de cada una deben estar entre
+        las opciones del juego; si no, responde `400`. El servidor genera el código de seis
+        caracteres, que solo recibe el anfitrión mientras la sesión espera.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+            examples:
+              mixta:
+                summary: Memoria y 4 en Línea
+                externalValue: ./examples/create-session-request.json
+      responses:
+        '201':
+          description: Sesión creada, en espera del segundo jugador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                en_espera:
+                  externalValue: ./examples/session-waiting.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /sessions/join/:
+    post:
+      tags: [sessions]
+      operationId: joinSession
+      summary: Unirse con un código
+      description: |
+        **Acceso:** cualquier cuenta autenticada. El código solo sirve para ingresar; las
+        peticiones posteriores usan el `id` interno de la sesión. El servidor ignora espacios
+        en los extremos y mayúsculas. Solo se admiten jugadores nuevos en sesiones en espera.
+        Si la cuenta ya participa, recupera su sesión sin ocupar otro lugar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+            examples:
+              codigo:
+                externalValue: ./examples/join-request.json
+      responses:
+        '200':
+          description: La sesión, vista por quien ingresó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                memoria_activa:
+                  summary: Al entrar el segundo jugador se activa la primera partida
+                  externalValue: ./examples/session-memory.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: "`invalid_code` · El código no corresponde a ninguna sesión."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                codigo_invalido:
+                  externalValue: ./examples/error-invalid-code.json
+        '409':
+          description: "`room_full` si ya hay dos jugadores; `session_closed` si la sesión dejó de aceptar ingresos."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                sala_llena:
+                  externalValue: ./examples/error-room-full.json
+                sesion_cerrada:
+                  externalValue: ./examples/error-session-closed.json
+  /sessions/{id}/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      tags: [sessions]
+      operationId: getSession
+      summary: Leer una sesión
+      description: |
+        **Acceso:** solo los participantes. Una cuenta ajena recibe `403`.
+        Devuelve la proyección visible para quien consulta: el estado privado del motor nunca sale
+        (en Memoria, una carta oculta no trae color ni símbolo). Es la misma forma que devuelve toda
+        mutación exitosa. Para sincronizar, el cliente descarta respuestas con una `revision` menor
+        que la que ya tiene.
+      responses:
+        '200':
+          description: Proyección de la sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                memoria:
+                  summary: Memoria 3 × 4 con una carta revelada
+                  externalValue: ./examples/session-memory.json
+                connect4:
+                  summary: 4 en Línea 6 × 7 esperando al rival
+                  externalValue: ./examples/session-connect4.json
+                entre_rondas:
+                  summary: Resultado de una ronda y siguiente partida pendiente
+                  externalValue: ./examples/session-between-rounds.json
+                terminada:
+                  summary: Sesión terminada con resultado final
+                  externalValue: ./examples/session-finished.json
+                en_espera:
+                  summary: Anfitrión esperando, con código
+                  externalValue: ./examples/session-waiting.json
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /sessions/{id}/moves/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [play]
+      operationId: playMove
+      summary: Enviar una jugada
+      description: |
+        **Acceso:** solo los participantes. El cliente envía la jugada y la `revision` que vio.
+        El servidor comprueba actor, fase, turno y revisión dentro de una transacción; si algo falla,
+        el estado anterior se conserva. Dos jugadas concurrentes sobre la misma revisión aceptan, a lo
+        sumo, una.
+
+        ```text
+        DRF recibe y valida el JSON → servicio de jugada → proyección visible → JSON
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+            examples:
+              memoria_revelar:
+                summary: Revelar la casilla fila 0, columna 0
+                externalValue: ./examples/move-request-memory-reveal.json
+              connect4_soltar:
+                summary: Soltar una ficha en la columna 2
+                externalValue: ./examples/move-request-connect4-drop.json
+      responses:
+        '200':
+          description: Jugada aplicada. Misma proyección que la lectura, con la nueva `revision`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                connect4:
+                  externalValue: ./examples/session-connect4.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: "`stale_revision` si la revisión ya no es la vigente; `session_not_active` si la sesión está suspendida, terminada o cancelada."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                revision_vencida:
+                  externalValue: ./examples/error-stale-revision.json
+        '422':
+          description: "Jugada inválida (`invalid_move`, `column_full`) o fuera de turno (`not_your_turn`)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                columna_llena:
+                  externalValue: ./examples/error-column-full.json
+  /sessions/{id}/actions/:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [play]
+      operationId: sessionAction
+      summary: Suspender, reanudar, cancelar o avanzar
+      description: |
+        **Acceso:** solo los participantes. Reglas de estado:
+
+        - `suspend`: cualquier participante, con la sesión activa.
+        - `resume`: cualquier participante, con la sesión suspendida.
+        - `cancel`: cualquier participante si está activa o suspendida; solo el anfitrión si está en espera. Es terminal.
+        - `advance`: solo el anfitrión, entre rondas. Repetirla no avanza dos veces.
+
+        Un cambio incompatible, o con una `revision` vencida, responde `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionActionRequest'
+            examples:
+              avanzar:
+                externalValue: ./examples/session-action-request.json
+      responses:
+        '200':
+          description: Cambio aplicado. Misma proyección que la lectura, con la nueva `revision`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionProjection'
+              examples:
+                terminada:
+                  externalValue: ./examples/session-finished.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: "`stale_revision`, `session_not_active` u otro conflicto con el estado actual."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                revision_vencida:
+                  externalValue: ./examples/error-stale-revision.json
 components:
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      description: ID interno de la sesión (no el código de ingreso).
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
