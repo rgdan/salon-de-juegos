@@ -15,7 +15,7 @@ recibe `stale_revision`: queda un unico estado coherente y el cliente refresca.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -58,7 +58,7 @@ def read_session(session_id: str, actor: str) -> Access:
 
 
 @contextmanager
-def locked_session(session_id: str, actor: str, *, revision: int | None = None) -> Iterator[Access]:
+def locked_session(session_id: str, actor: str, *, revision: int | None = None) -> Generator[Access, None, None]:
     """Bloquea la sesion, valida acceso y revision, y sube la revision al salir sin error."""
     with transaction.atomic():
         session = _fetch(session_id, lock=True)
