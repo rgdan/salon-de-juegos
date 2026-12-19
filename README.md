@@ -1,28 +1,27 @@
 # Salón de Juegos de Mesa
 
-Una aplicación web para que dos personas jueguen partidas de juegos de mesa y puedan retomar sus sesiones más adelante.
+Un salón web para dos jugadores. Aloja una sesión, comparte tu código y juega varias rondas consecutivas. El marcador se acumula entre rondas y la sesión se puede suspender y retomar más tarde.
 
-## Juegos
-
-- **Memoria de colores** · Encuentra pares de colores.
-- **4 en Línea** · Alinea cuatro fichas en horizontal, vertical o diagonal.
-
-Ambos juegos comparten el tablero y tienen motores de reglas independientes. Las sesiones permiten configurar varias partidas, invitar a otro jugador, suspender, reanudar y cancelar. La interfaz estará disponible en español e inglés.
-
-## Tecnologías
-
-| Frontend | Backend y servicios |
+| Juego | Objetivo |
 | --- | --- |
-| Next.js y TypeScript | Python y Django |
-| Tailwind CSS y shadcn/ui | Supabase Auth y PostgreSQL |
+| **Memoria de colores** | Encuentra pares de colores. |
+| **4 en Línea** | Alinea cuatro fichas en horizontal, vertical o diagonal. |
 
-## Estructura
+Ambos juegos usan el mismo tablero con motores de reglas independientes. La interfaz está pensada para español e inglés.
 
-- `frontend/` · Aplicación web
-- `backend/` · API y motores de juego
-- `docs/scrum/daily_scrum/` · Minutas diarias
-- `docs/scrum/sprint_planning/` · Planificación de sprints
+## Desarrollo local
 
-## Equipo
+Clona el repositorio y sigue las dos guías. Usa una terminal para cada servicio.
 
-Daniel R · Jorge U · Santiago C
+| Servicio | Stack | Guía | URL local |
+| --- | --- | --- | --- |
+| Frontend | Next.js, TypeScript, Tailwind CSS y shadcn/ui | [Configurar el frontend](docs/frontend.md) | http://localhost:3000 |
+| Backend | Django, Django REST Framework y Supabase | [Configurar el backend](docs/backend.md) | http://localhost:8000 |
+
+Supabase gestiona la autenticación y aloja la base de datos PostgreSQL. Conserva las credenciales locales en los archivos de entorno ignorados por Git.
+
+## Equipo y Scrum
+
+**Daniel R · Jorge U · Santiago C**
+
+[Minutas diarias](docs/scrum/daily_scrum/) · [Planificación de sprints](docs/scrum/sprint_planning/) · [Tablero de Jira](https://puntocomma.atlassian.net/jira/software/projects/SDJ/boards/69)
