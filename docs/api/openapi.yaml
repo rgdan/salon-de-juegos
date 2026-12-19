@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Salón de Juegos API
+  version: 1.0.0
+  description: |
+    Contrato HTTP v1 entre la interfaz (Next.js) y el procesador de peticiones (Django REST Framework).
+
+    - Todas las rutas cuelgan de `/api/v1/` y exigen `Authorization: Bearer <token>`.
+    - La identidad sale del `sub` del JWT de Supabase. Ningún cuerpo ni parámetro la lleva.
+    - El procesador solo enruta y transforma HTTP. El servicio de sesión y el validador toman las decisiones de aplicación y de juego.
+    - Filas y columnas se numeran **desde cero** en el API. La interfaz las etiqueta desde uno.
+    - Toda falla responde `{"code": "...", "detail": "..."}`. La interfaz traduce por `code`; `detail` es solo informativo.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Desarrollo local
+security:
+  - bearerAuth: []
+tags:
+  - name: me
+    description: Perfil de la cuenta autenticada
+  - name: sessions
+    description: Sesiones de dos jugadores
+  - name: play
+    description: Jugadas y cambios de sesión
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Supabase Auth. Falta, firma inválida, vencido o emitido para otro proyecto responde `401`.
+  schemas:
+    ErrorCode:
+      type: string
+      description: Código de aplicación estable y localizable. Un código desconocido se muestra con un mensaje genérico.
+      enum:
+        - bad_request
+        - unauthenticated
+        - forbidden
+        - not_found
+        - conflict
+        - stale_revision
+        - invalid_code
+        - room_full
+        - session_closed
+        - session_not_active
+        - invalid_move
+        - column_full
+        - not_your_turn
+    Error:
+      type: object
+      required: [code, detail]
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        detail:
+          type: string
+          description: Texto informativo; no forma parte del contrato.
+        errors:
+          type: object
+          additionalProperties: true
+          description: Solo en `400`. Errores de validación por campo.
+  responses:
+    BadRequest:
+      description: "`400` · Formato del cuerpo o de los parámetros inválido."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: bad_request
+            detail: Invalid request.
+            errors:
+              revision: [This field is required.]
+    Unauthenticated:
+      description: "`401` · Token ausente, inválido, vencido o de otro proyecto."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthenticated
+            detail: Authentication credentials were not provided.
+    Forbidden:
+      description: "`403` · La cuenta no participa en la sesión."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: forbidden
+            detail: You do not have access to this session.
+    NotFound:
+      description: "`404` · El recurso no existe."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: not_found
+            detail: Not found.
+    StaleRevision:
+      description: "`409` · La revisión enviada ya no es la vigente u otro conflicto de estado."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: stale_revision
+            detail: The session changed. Refresh and try again.
+    InvalidMove:
+      description: "`422` · Jugada rechazada. El estado anterior se conserva."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: column_full
+            detail: The column has no free cells.
