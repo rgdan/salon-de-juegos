@@ -1,0 +1,117 @@
+SDJ-11 · Definir el contrato HTTP y el procesador de peticiones de Django
+===========================================================================
+Rama: story/SDJ-11-http-contract  (un solo PR, commits pequeños)
+Epic: SDJ-2 Contrato HTTP y tablero compartido. Solo se implementa SDJ-11.
+
+Este archivo explica QUE se hizo, COMO y POR QUE, para facilitar la revision del PR.
+
+
+0. ALCANCE Y REGLAS DE TRABAJO
+------------------------------
+- Solo SDJ-11. SDJ-12 (Board), 13 (motores), 14 (cliente TS), 15 (sesiones) y
+  16 (modelos/ciclo de vida) se desarrollan en paralelo por otras personas y
+  dependen de este contrato. Por eso aqui NO hay modelos, motores ni auth real.
+- Una rama por historia, un PR por historia, commits atomicos.
+- Commits con la cuenta de GitHub de la persona autora (correo noreply de
+  GitHub), sin coautores ni atribuciones adicionales.
+- Entregable: esquema OpenAPI v1 escrito A MANO (YAML), ejemplos JSON para
+  ambos juegos utilizables desde Next.js, rutas DRF delgadas como procesador.
+
+
+1. ENTORNO
+----------
+- Python 3.13.17 (instalado con winget). El README pide 3.12 o 3.13 y Django 5.2
+  no declara soporte oficial para 3.14, que era lo que habia en la maquina.
+- backend/.venv recreado con 3.13 (ignorado por git).
+- backend/.env local con SECRET_KEY generada y la DATABASE_URL de Supabase.
+  Esta ignorado por git (backend/.gitignore linea .env). Nunca se commitea.
+- La URI usa el pooler de transacciones (puerto 6543). El README pide el pooler
+  de sesion (5432) para migraciones. Por ahora este PR no usa la base.
+- Los tests usan SimpleTestCase: no crean base de datos, asi que no tocan
+  Supabase.
+- Decision: esquema OpenAPI a mano en YAML y NO drf-spectacular.
+  Por que: lo decidio el equipo; evita una dependencia nueva y deja el contrato
+  como documento revisable por los demas. Costo: hay que mantenerlo alineado
+  con los serializers, por eso mas adelante habra tests de contrato que validen
+  los ejemplos contra el YAML.
+
+
+2. COMMITS HECHOS
+-----------------
+
+[1] af4a16d  SDJ-11: add api app and error code catalog
+  Que: app Django `api` (backend/api/), registrada en INSTALLED_APPS, y
+       api/errors.py con el enum ErrorCode, el mapa HTTP_STATUS y la excepcion
+       ApiError.
+  Como: ErrorCode es un Enum de str; HTTP_STATUS asigna un estado a cada codigo;
+        ApiError(code, detail) expone .status_code.
+  Por que: el criterio de aceptacion pide codigos de aplicacion estables y
+           localizables. La UI (SDJ-10) traduce POR CODIGO, no por texto, y usa
+           un mensaje generico para codigos desconocidos. Una app propia evita
+           meter el contrato en config/urls.py y deja a SDJ-13/16 tener las suyas.
+
+[2] f3eaab6  SDJ-11: unify error responses with a DRF exception handler
+  Que: api/exceptions.py con api_exception_handler y
+       REST_FRAMEWORK["EXCEPTION_HANDLER"] en settings.
+  Como: toda falla sale como {"code": "...", "detail": "..."}. Un ValidationError
+        agrega "errors" con el detalle por campo. Se decide por TIPO de excepcion.
+  Por que:
+    - DRF devuelve formas distintas segun el error; con un handler unico los
+      ejemplos 409/422 del ticket son literales.
+    - DRF degrada 401 a 403 si el autenticador no define WWW-Authenticate. Se
+      decide por tipo (NotAuthenticated/AuthenticationFailed -> 401) para que
+      "401 por identidad" se cumpla siempre.
+    - El procesador solo enruta y traduce HTTP; no decide reglas de juego.
+
+[3] 7f9d691  SDJ-11: test error catalog and exception handler
+  Que: api/tests_errors.py, 9 tests que pasan.
+  Como: APIRequestFactory con vistas que lanzan cada excepcion; sin BD.
+  Por que: fija el comportamiento del contrato de errores antes de construir
+           rutas encima.
+
+
+[4] f560c67  SDJ-11: add OpenAPI base with bearer auth and error schemas
+  Que: docs/api/openapi.yaml (OpenAPI 3.0.3) con info, servidor /api/v1,
+       seguridad Bearer JWT, enum ErrorCode, esquema Error y respuestas
+       reutilizables (400, 401, 403, 404, 409, 422). `paths` queda vacio.
+  Como: escrito a mano. Validado con openapi-spec-validator (herramienta local,
+        no se agrega a requirements.txt) y comparando el enum del YAML con
+        el ErrorCode de Python.
+  Por que: primero la base compartida, para que las rutas de los siguientes
+           commits solo referencien `$ref` y no repitan errores. Revisar el
+           enum contra el catalogo evita que YAML y codigo se desfasen.
+
+
+3. CODIGOS DE ERROR (PROPUESTOS, A VALIDAR CON PANTALLA/SESIONES/MOTORES)
+-------------------------------------------------------------------------
+El ticket solo fija 400, 401, 403, 409 y 422. El resto es propuesta mia y el
+ticket pide coordinarlo con los responsables antes de cerrar las rutas.
+
+  bad_request        400  formato del cuerpo o parametros
+  unauthenticated    401  identidad ausente, invalida o vencida
+  forbidden          403  usuario ajeno a la sesion
+  not_found          404  recurso inexistente
+  conflict           409  conflicto no especifico
+  stale_revision     409  la revision enviada ya no es la vigente
+  invalid_code       404  el codigo de ingreso no corresponde a una sesion
+  room_full          409  la sesion ya tiene dos jugadores
+  session_closed     409  la sesion ya no acepta ingresos
+  session_not_active 409  sesion suspendida, terminada o cancelada
+  invalid_move       422  jugada rechazada por el motor
+  column_full        422  4 en Linea: columna sin espacio
+  not_your_turn      422  actor distinto al del turno
+
+Duda abierta: invalid_code como 404 (el codigo no existe). Alternativa: 422.
+
+
+4. PENDIENTE (en orden)
+-----------------------
+- Proyeccion de sesion (revision, ronda x de y, fase entre rondas, puntos por
+  jugador, resultado final) y tablero (dimensiones, celdas, controles,
+  filas/columnas desde 0).
+- Rutas en el esquema: /me/, /sessions/, /sessions/join/, /sessions/{id}/,
+  /moves/, /actions/.
+- Ejemplos JSON de Memoria y 4 en Linea para Next.js.
+- Serializers y rutas DRF delgadas que delegan en una interfaz de servicio.
+- Tests de contrato (ejemplos contra el YAML) y documentacion.
+- Al terminar: push de la rama y abrir UN PR.
