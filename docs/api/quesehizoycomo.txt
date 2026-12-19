@@ -1,91 +1,136 @@
 SDJ-11 · Definir el contrato HTTP y el procesador de peticiones de Django
 ===========================================================================
-Rama: story/SDJ-11-http-contract  (un solo PR, commits pequeños)
+Rama: story/SDJ-11-http-contract  (un solo PR, commits pequenos)
 Epic: SDJ-2 Contrato HTTP y tablero compartido. Solo se implementa SDJ-11.
 
 Este archivo explica QUE se hizo, COMO y POR QUE, para facilitar la revision del PR.
 
 
-0. ALCANCE Y REGLAS DE TRABAJO
-------------------------------
-- Solo SDJ-11. SDJ-12 (Board), 13 (motores), 14 (cliente TS), 15 (sesiones) y
-  16 (modelos/ciclo de vida) se desarrollan en paralelo por otras personas y
-  dependen de este contrato. Por eso aqui NO hay modelos, motores ni auth real.
-- Una rama por historia, un PR por historia, commits atomicos.
-- Commits con la cuenta de GitHub de la persona autora (correo noreply de
-  GitHub), sin coautores ni atribuciones adicionales.
-- Entregable: esquema OpenAPI v1 escrito A MANO (YAML), ejemplos JSON para
-  ambos juegos utilizables desde Next.js, rutas DRF delgadas como procesador.
-
-
-1. ENTORNO
+0. ALCANCE
 ----------
-- Python 3.13.17 (instalado con winget). El README pide 3.12 o 3.13 y Django 5.2
-  no declara soporte oficial para 3.14, que era lo que habia en la maquina.
-- backend/.venv recreado con 3.13 (ignorado por git).
-- backend/.env local con SECRET_KEY generada y la DATABASE_URL de Supabase.
-  Esta ignorado por git (backend/.gitignore linea .env). Nunca se commitea.
-- La URI usa el pooler de transacciones (puerto 6543). El README pide el pooler
-  de sesion (5432) para migraciones. Por ahora este PR no usa la base.
-- Los tests usan SimpleTestCase: no crean base de datos, asi que no tocan
-  Supabase.
-- Decision: esquema OpenAPI a mano en YAML y NO drf-spectacular.
-  Por que: lo decidio el equipo; evita una dependencia nueva y deja el contrato
-  como documento revisable por los demas. Costo: hay que mantenerlo alineado
-  con los serializers, por eso mas adelante habra tests de contrato que validen
-  los ejemplos contra el YAML.
+- Solo SDJ-11. SDJ-12 (Board), 13 (motores), 14 (cliente TS), 15 (sesiones) y
+  16 (modelos/ciclo de vida) se desarrollan en paralelo y dependen de este
+  contrato. Por eso aqui NO hay modelos, motores ni verificacion de JWT (SDJ-8).
+- Entregable del ticket: esquema OpenAPI v1 escrito a mano, ejemplos JSON de
+  ambos juegos utilizables desde Next.js y rutas/serializers DRF como
+  procesador de peticiones.
+- Una rama por historia, un PR por historia, commits atomicos.
 
 
-2. COMMITS HECHOS
------------------
-
-[1] af4a16d  SDJ-11: add api app and error code catalog
-  Que: app Django `api` (backend/api/), registrada en INSTALLED_APPS, y
-       api/errors.py con el enum ErrorCode, el mapa HTTP_STATUS y la excepcion
-       ApiError.
-  Como: ErrorCode es un Enum de str; HTTP_STATUS asigna un estado a cada codigo;
-        ApiError(code, detail) expone .status_code.
-  Por que: el criterio de aceptacion pide codigos de aplicacion estables y
-           localizables. La UI (SDJ-10) traduce POR CODIGO, no por texto, y usa
-           un mensaje generico para codigos desconocidos. Una app propia evita
-           meter el contrato en config/urls.py y deja a SDJ-13/16 tener las suyas.
-
-[2] f3eaab6  SDJ-11: unify error responses with a DRF exception handler
-  Que: api/exceptions.py con api_exception_handler y
-       REST_FRAMEWORK["EXCEPTION_HANDLER"] en settings.
-  Como: toda falla sale como {"code": "...", "detail": "..."}. Un ValidationError
-        agrega "errors" con el detalle por campo. Se decide por TIPO de excepcion.
-  Por que:
-    - DRF devuelve formas distintas segun el error; con un handler unico los
-      ejemplos 409/422 del ticket son literales.
-    - DRF degrada 401 a 403 si el autenticador no define WWW-Authenticate. Se
-      decide por tipo (NotAuthenticated/AuthenticationFailed -> 401) para que
-      "401 por identidad" se cumpla siempre.
-    - El procesador solo enruta y traduce HTTP; no decide reglas de juego.
-
-[3] 7f9d691  SDJ-11: test error catalog and exception handler
-  Que: api/tests_errors.py, 9 tests que pasan.
-  Como: APIRequestFactory con vistas que lanzan cada excepcion; sin BD.
-  Por que: fija el comportamiento del contrato de errores antes de construir
-           rutas encima.
+1. ENTORNO Y DECISIONES DE HERRAMIENTAS
+---------------------------------------
+- Python 3.13 (el README pide 3.12 o 3.13; Django 5.2 no declara soporte para 3.14).
+- OpenAPI escrito A MANO en YAML, sin drf-spectacular (decision del equipo): no
+  agrega dependencia y el contrato queda como documento revisable. El costo es
+  mantenerlo alineado con el codigo; por eso hay tests de contrato (ver [8]).
+- OpenAPI 3.1.0 y no 3.0.3: los campos "presentes pero null" (round, result...)
+  se expresan limpio con `type: [..., "null"]` y se validan con jsonschema estandar.
+- Dependencias de prueba aparte (backend/requirements-dev.txt): jsonschema,
+  openapi-spec-validator y PyYAML. No entran al despliegue.
+- Los tests usan SimpleTestCase: no crean base de datos ni tocan Supabase.
+- backend/.env es local e ignorado por git; nunca se commitea.
 
 
-[4] f560c67  SDJ-11: add OpenAPI base with bearer auth and error schemas
-  Que: docs/api/openapi.yaml (OpenAPI 3.0.3) con info, servidor /api/v1,
-       seguridad Bearer JWT, enum ErrorCode, esquema Error y respuestas
-       reutilizables (400, 401, 403, 404, 409, 422). `paths` queda vacio.
-  Como: escrito a mano. Validado con openapi-spec-validator (herramienta local,
-        no se agrega a requirements.txt) y comparando el enum del YAML con
-        el ErrorCode de Python.
-  Por que: primero la base compartida, para que las rutas de los siguientes
-           commits solo referencien `$ref` y no repitan errores. Revisar el
-           enum contra el catalogo evita que YAML y codigo se desfasen.
+2. COMMITS (en orden)
+---------------------
+
+[1] af4a16d  add api app and error code catalog
+  Que/Como: app `api`, enum ErrorCode, mapa HTTP_STATUS y excepcion ApiError.
+  Por que: los errores de aplicacion deben ser codigos estables y localizables;
+           la UI (SDJ-10) traduce por codigo, no por texto.
+
+[2] f3eaab6  unify error responses with a DRF exception handler
+  Que/Como: api_exception_handler: toda falla sale como {"code","detail"}; un
+            ValidationError agrega "errors" por campo. Se decide por TIPO de
+            excepcion.
+  Por que: DRF degrada 401 a 403 si el autenticador no define WWW-Authenticate;
+           decidir por tipo garantiza "401 por identidad". Un formato unico hace
+           literales los ejemplos 409/422 del ticket.
+
+[3] 7f9d691  test error catalog and exception handler
+  9 tests del catalogo y del handler.
+
+[4] f560c67  add OpenAPI base with bearer auth and error schemas
+  Base del YAML: info, servidor /api/v1, seguridad Bearer JWT, enum ErrorCode,
+  esquema Error y respuestas reutilizables (400, 401, 403, 404, 409, 422).
+
+[5] 27f5a32  document what was done, how and why
+  Primera version de este archivo.
+
+[6] d7b1922  define session projection, board and request schemas
+  Esquemas: SessionProjection (forma unica de lecturas y mutaciones), Round,
+  Board, Cell, Control, Action (reveal / hide_pair / drop), RoundResult,
+  SessionResult, Profile y los cuerpos de peticion.
+  Decisiones de forma:
+    - revision monotonica en toda proyeccion.
+    - progress {index,total}: index desde CERO, igual que filas y columnas.
+    - phase: playing | between_rounds | null. Una ronda terminada se queda en
+      `round` (step=over, result) mientras se espera `advance`.
+    - tablero con todas las casillas y coordenadas explicitas (row/column desde 0;
+      la fila 0 es la de arriba); controles opcionales por columna.
+    - una carta oculta tiene appearance=null: nunca color ni simbolo.
+    - available_actions solo trae lo que el consultante puede enviar ahora.
+    - `code` de ingreso solo llega al anfitrion mientras la sesion espera.
+    - puntos de sesion: 3 victoria, 1 empate, 0 derrota (regla propuesta en SDJ-17).
+
+[7] e13316a  add JSON examples for both games
+  18 archivos en docs/api/examples/: Memoria 3x4 con una carta revelada, 4 en
+  Linea 6x7, entre rondas, sesion terminada, en espera con codigo, perfil, lista,
+  peticiones y errores. Son la fuente de verdad: el YAML los referencia con
+  `externalValue`.
+
+[8] 29df2b2  describe /me, /sessions, join, moves and actions routes
+  Las 8 operaciones con metodo, parametros, identidad, reglas de acceso, ejemplos
+  y respuestas 200/201/400/401/403/404/409/422.
+
+[9] 5f99e48  add contract tests that validate the examples against the spec
+  El test recorre el YAML y valida cada ejemplo contra el esquema de SU ruta (sin
+  mapeo manual). Tambien comprueba: YAML valido, enum == catalogo Python, las 8
+  rutas acordadas, que join distingue codigo invalido/sala llena/sesion cerrada,
+  que las casillas ocultas no filtran apariencia, tablero completo y desde cero,
+  acciones solo para quien tiene el turno y codigo solo en espera.
+
+[10] 4aef9f3  validate request bodies with strict DRF serializers
+  Serializers de peticion que rechazan campos desconocidos (el cuerpo no puede
+  traer actor ni fila). Validan SOLO formato: nick vacio o de espacios, minimo
+  dos partidas, opciones de cada juego (6/8 pares; sun_moon/circle_diamond),
+  codigo normalizado (recorta y mayusculas), revision >= 0.
+  Por que: formato -> 400 en el procesador; reglas de juego -> servicio/motor.
+
+[11] 427e1f6  add service interface between the HTTP processor and app logic
+  api/services.py: Protocol ProfileService y SessionService (list, create, get,
+  join, move, act), elegidos por settings (API_PROFILE_SERVICE / API_SESSION_SERVICE).
+  Mientras nadie los conecte responden 501 `not_implemented` (codigo transitorio
+  agregado al catalogo y al YAML).
+  Por que: "el procesador enruta y transforma HTTP; el servicio de sesion y el
+  validador toman las decisiones". SDJ-9/13/15/16 implementan estos metodos sin
+  tocar las vistas ni el contrato.
+
+[12] b71f194  serialize projections as a whitelist that matches the examples
+  Serializers de salida. Son lista blanca: si un servicio devolviera estado
+  privado del motor, no sale. Los tests exigen que reproduzcan cada ejemplo.
+
+[13] 13b6b86  route the contract through thin DRF views under /api/v1
+  Seis vistas delgadas: validan -> llaman al servicio -> serializan. La identidad
+  sale de request.user (sub del JWT, SDJ-8), nunca del cuerpo. `sessions/join/`
+  se registra antes de `sessions/<id>/`. /health/ sigue publico.
+
+[14] cb4c54f  test the views with a fake service
+  Servicio de prueba que devuelve los ejemplos y anota las llamadas. Cubre 401 en
+  todas las rutas, 501 por defecto, 400 sin llegar al servicio, 403/404, join
+  (normalizacion y tres errores distintos), flujo del ticket (revision 7 -> 8),
+  409 stale_revision, 422 column_full y que la identidad no viene del cuerpo.
+
+[15] a229e5e  document the HTTP contract and how to run its tests
+  Seccion "Contrato HTTP" en docs/backend.md.
+
+[16] (este commit)  actualiza este archivo con el historial completo.
 
 
-3. CODIGOS DE ERROR (PROPUESTOS, A VALIDAR CON PANTALLA/SESIONES/MOTORES)
--------------------------------------------------------------------------
-El ticket solo fija 400, 401, 403, 409 y 422. El resto es propuesta mia y el
-ticket pide coordinarlo con los responsables antes de cerrar las rutas.
+3. CODIGOS DE ERROR
+-------------------
+El ticket fija 400, 401, 403, 409 y 422. El resto es PROPUESTA y hay que acordarla
+con pantalla, sesiones y motores antes de cerrar las rutas (lo pide el ticket).
 
   bad_request        400  formato del cuerpo o parametros
   unauthenticated    401  identidad ausente, invalida o vencida
@@ -100,18 +145,33 @@ ticket pide coordinarlo con los responsables antes de cerrar las rutas.
   invalid_move       422  jugada rechazada por el motor
   column_full        422  4 en Linea: columna sin espacio
   not_your_turn      422  actor distinto al del turno
+  not_implemented    501  transitorio: el servicio aun no esta conectado
 
-Duda abierta: invalid_code como 404 (el codigo no existe). Alternativa: 422.
+
+4. PUNTOS A ACORDAR CON EL EQUIPO
+---------------------------------
+- invalid_code como 404 (alternativa: 422).
+- Numeracion de rondas desde cero (`progress.index`), coherente con filas/columnas.
+- Limite de 30 caracteres para el nick y de 20 partidas por sesion (elegidos aqui).
+- Quien puede cancelar: cualquier participante si esta activa o suspendida; solo
+  el anfitrion si esta en espera (SDJ-16). `advance` solo el anfitrion (SDJ-17).
+- Paginacion de GET /sessions/: hoy `{"results": [...]}` sin paginar, para poder
+  agregarla despues sin romper la forma.
+- Los validadores del formato de las opciones (6/8 pares, estilos de ficha) estan
+  en el procesador; si cambian las opciones, se cambian en un solo lugar.
 
 
-4. PENDIENTE (en orden)
------------------------
-- Proyeccion de sesion (revision, ronda x de y, fase entre rondas, puntos por
-  jugador, resultado final) y tablero (dimensiones, celdas, controles,
-  filas/columnas desde 0).
-- Rutas en el esquema: /me/, /sessions/, /sessions/join/, /sessions/{id}/,
-  /moves/, /actions/.
-- Ejemplos JSON de Memoria y 4 en Linea para Next.js.
-- Serializers y rutas DRF delgadas que delegan en una interfaz de servicio.
-- Tests de contrato (ejemplos contra el YAML) y documentacion.
-- Al terminar: push de la rama y abrir UN PR.
+5. QUE NO ESTA EN ESTE PR (a proposito)
+---------------------------------------
+- Verificacion del JWT de Supabase y `request.user` real: SDJ-8.
+- Perfil persistente (`GET/PATCH /me/` con datos reales): SDJ-9.
+- Modelos de sesion, ciclo de vida y bloqueo transaccional: SDJ-15/16.
+- Motores de Memoria y 4 en Linea y el validador de jugadas: SDJ-13/18/20.
+- Cliente TypeScript y componente Board: SDJ-14 y SDJ-12 (consumen estos ejemplos).
+
+
+6. COMO VERIFICAR
+-----------------
+  cd backend
+  python -m pip install -r requirements-dev.txt
+  python manage.py test api        # 73 pruebas, sin base de datos
