@@ -1,0 +1,419 @@
+{
+  "id": "0a8f3c66-91d4-4e2b-a7c5-d2e61b8f9a44",
+  "code": null,
+  "revision": 58,
+  "status": "finished",
+  "phase": null,
+  "viewer_seat": 1,
+  "players": [
+    {
+      "seat": 0,
+      "nick": "Luna"
+    },
+    {
+      "seat": 1,
+      "nick": "Alex"
+    }
+  ],
+  "progress": {
+    "index": 1,
+    "total": 2
+  },
+  "scores": [
+    {
+      "seat": 0,
+      "points": 6
+    },
+    {
+      "seat": 1,
+      "points": 0
+    }
+  ],
+  "next_game": null,
+  "round": {
+    "game": "connect4",
+    "config": {
+      "tokens": "circle_diamond"
+    },
+    "step": "over",
+    "board": {
+      "rows": 6,
+      "columns": 7,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 0,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 1,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 2,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 3,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "state": "filled",
+          "appearance": {
+            "color": "indigo",
+            "symbol": "moon"
+          },
+          "seat": 1
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "state": "filled",
+          "appearance": {
+            "color": "indigo",
+            "symbol": "moon"
+          },
+          "seat": 1
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "state": "filled",
+          "appearance": {
+            "color": "indigo",
+            "symbol": "moon"
+          },
+          "seat": 1
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 4,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 4,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "state": "filled",
+          "appearance": {
+            "color": "amber",
+            "symbol": "sun"
+          },
+          "seat": 0
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "state": "filled",
+          "appearance": {
+            "color": "amber",
+            "symbol": "sun"
+          },
+          "seat": 0
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "state": "filled",
+          "appearance": {
+            "color": "amber",
+            "symbol": "sun"
+          },
+          "seat": 0
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "state": "filled",
+          "appearance": {
+            "color": "amber",
+            "symbol": "sun"
+          },
+          "seat": 0
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 5,
+          "column": 5,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        },
+        {
+          "row": 5,
+          "column": 6,
+          "state": "empty",
+          "appearance": null,
+          "seat": null
+        }
+      ],
+      "controls": [
+        {
+          "type": "drop",
+          "column": 0,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 1,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 2,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 3,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 4,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 5,
+          "enabled": false
+        },
+        {
+          "type": "drop",
+          "column": 6,
+          "enabled": false
+        }
+      ]
+    },
+    "turn": null,
+    "score": null,
+    "available_actions": [],
+    "result": {
+      "outcome": "win",
+      "winner_seat": 0,
+      "points": [
+        {
+          "seat": 0,
+          "points": 3
+        },
+        {
+          "seat": 1,
+          "points": 0
+        }
+      ]
+    }
+  },
+  "result": {
+    "outcome": "win",
+    "winner_seat": 0
+  }
+}

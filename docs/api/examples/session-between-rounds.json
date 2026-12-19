@@ -1,0 +1,194 @@
+{
+  "id": "e19d6b30-52a7-4c8e-8f41-0b7d3a9c5e33",
+  "code": null,
+  "revision": 21,
+  "status": "active",
+  "phase": "between_rounds",
+  "viewer_seat": 1,
+  "players": [
+    {
+      "seat": 0,
+      "nick": "Luna"
+    },
+    {
+      "seat": 1,
+      "nick": "Alex"
+    }
+  ],
+  "progress": {
+    "index": 0,
+    "total": 2
+  },
+  "scores": [
+    {
+      "seat": 0,
+      "points": 3
+    },
+    {
+      "seat": 1,
+      "points": 0
+    }
+  ],
+  "next_game": "connect4",
+  "round": {
+    "game": "memory",
+    "config": {
+      "pairs": 6
+    },
+    "step": "over",
+    "board": {
+      "rows": 3,
+      "columns": 4,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "state": "matched",
+          "appearance": {
+            "color": "blue",
+            "symbol": "triangle"
+          },
+          "seat": 0
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "state": "matched",
+          "appearance": {
+            "color": "green",
+            "symbol": "square"
+          },
+          "seat": 0
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "state": "matched",
+          "appearance": {
+            "color": "red",
+            "symbol": "circle"
+          },
+          "seat": 0
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "state": "matched",
+          "appearance": {
+            "color": "amber",
+            "symbol": "star"
+          },
+          "seat": 0
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "state": "matched",
+          "appearance": {
+            "color": "purple",
+            "symbol": "diamond"
+          },
+          "seat": 0
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "state": "matched",
+          "appearance": {
+            "color": "green",
+            "symbol": "square"
+          },
+          "seat": 0
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "state": "matched",
+          "appearance": {
+            "color": "teal",
+            "symbol": "cross"
+          },
+          "seat": 1
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "state": "matched",
+          "appearance": {
+            "color": "red",
+            "symbol": "circle"
+          },
+          "seat": 0
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "matched",
+          "appearance": {
+            "color": "amber",
+            "symbol": "star"
+          },
+          "seat": 0
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "state": "matched",
+          "appearance": {
+            "color": "blue",
+            "symbol": "triangle"
+          },
+          "seat": 0
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "state": "matched",
+          "appearance": {
+            "color": "teal",
+            "symbol": "cross"
+          },
+          "seat": 1
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "state": "matched",
+          "appearance": {
+            "color": "purple",
+            "symbol": "diamond"
+          },
+          "seat": 0
+        }
+      ],
+      "controls": null
+    },
+    "turn": null,
+    "score": [
+      {
+        "seat": 0,
+        "points": 5
+      },
+      {
+        "seat": 1,
+        "points": 1
+      }
+    ],
+    "available_actions": [],
+    "result": {
+      "outcome": "win",
+      "winner_seat": 0,
+      "points": [
+        {
+          "seat": 0,
+          "points": 3
+        },
+        {
+          "seat": 1,
+          "points": 0
+        }
+      ]
+    }
+  },
+  "result": null
+}

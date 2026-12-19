@@ -1,0 +1,7 @@
+{
+  "revision": 7,
+  "action": {
+    "type": "drop",
+    "column": 2
+  }
+}
