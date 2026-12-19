@@ -63,18 +63,9 @@ El contrato v1 vive en [`docs/api/openapi.yaml`](api/openapi.yaml) y se escribe 
 | `POST /sessions/{id}/moves/` | Enviar una jugada con la `revision` vista |
 | `POST /sessions/{id}/actions/` | Suspender, reanudar, cancelar o avanzar |
 
-Los ejemplos JSON de ambos juegos están en [`docs/api/examples/`](api/examples/) y sirven como datos de prueba desde Next.js. Cada ejemplo se valida contra el esquema en las pruebas, así que no se desfasan. Toda falla responde `{"code": "...", "detail": "..."}` y la interfaz traduce por `code`.
+Los ejemplos JSON de ambos juegos están en [`docs/api/examples/`](api/examples/) y sirven como datos de prueba desde Next.js. Toda falla responde `{"code": "...", "detail": "..."}` y la interfaz traduce por `code`.
 
 Las vistas solo enrutan y transforman HTTP. Las decisiones de aplicación y de juego pasan por los servicios de `backend/api/services.py`, que se eligen con `API_PROFILE_SERVICE` y `API_SESSION_SERVICE` en `settings.py`. Mientras una historia no conecte el suyo, la ruta responde `501 not_implemented`.
-
-### Pruebas del contrato
-
-No necesitan base de datos.
-
-```bash
-python -m pip install -r requirements-dev.txt
-python manage.py test api
-```
 
 ## Despliegue
 
