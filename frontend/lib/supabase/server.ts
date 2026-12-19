@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export async function createClient() {
+    // Supabase consulta la hora al verificar el vencimiento de la sesión.
+    await connection();
     const cookieStore = await cookies();
 
     return createServerClient(

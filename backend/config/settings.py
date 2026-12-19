@@ -129,7 +129,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Django REST Framework
 
+SUPABASE_URL = env("SUPABASE_URL", default="").rstrip("/")
+SUPABASE_JWT_ISSUER = f"{SUPABASE_URL}/auth/v1"
+SUPABASE_JWKS_URL = f"{SUPABASE_JWT_ISSUER}/.well-known/jwks.json"
+SUPABASE_JWT_AUDIENCE = env("SUPABASE_JWT_AUDIENCE", default="authenticated")
+SUPABASE_JWT_ALGORITHMS = ("ES256",)
+
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["api.authentication.SupabaseAuthentication"],
     "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
 }
 
