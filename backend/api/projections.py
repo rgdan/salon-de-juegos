@@ -7,6 +7,8 @@ llegaria al cliente. Reflejan los esquemas de docs/api/openapi.yaml.
 
 from rest_framework import serializers
 
+from .serializers import ActionSerializer, ROUND_CONFIG_SERIALIZERS
+
 
 class ProfileSerializer(serializers.Serializer):
     nick = serializers.CharField(allow_null=True)
@@ -34,8 +36,14 @@ class CellSerializer(serializers.Serializer):
     row = serializers.IntegerField()
     column = serializers.IntegerField()
     state = serializers.CharField()
-    appearance = AppearanceSerializer(allow_null=True)
+    appearance = serializers.SerializerMethodField()
     seat = serializers.IntegerField(allow_null=True)
+
+    def get_appearance(self, cell):
+        appearance = cell.get("appearance")
+        if cell["state"] in {"hidden", "empty"} or appearance is None:
+            return None
+        return AppearanceSerializer(appearance).data
 
 
 class ControlSerializer(serializers.Serializer):
@@ -59,14 +67,17 @@ class RoundResultSerializer(serializers.Serializer):
 
 class RoundSerializer(serializers.Serializer):
     game = serializers.CharField()
-    config = serializers.DictField()
+    config = serializers.SerializerMethodField()
     step = serializers.CharField()
     board = BoardSerializer()
     turn = serializers.IntegerField(allow_null=True)
     score = ScoreSerializer(many=True, allow_null=True)
-    # Cada accion es un objeto pequeno (reveal, hide_pair o drop); se valida al recibirla.
-    available_actions = serializers.ListField(child=serializers.DictField())
+    available_actions = ActionSerializer(many=True)
     result = RoundResultSerializer(allow_null=True)
+
+    def get_config(self, round_data):
+        serializer = ROUND_CONFIG_SERIALIZERS[round_data["game"]]
+        return serializer(round_data["config"]).data
 
 
 class ProgressSerializer(serializers.Serializer):
