@@ -10,13 +10,16 @@ export async function request<T>(
   path: string,
   body?: object,
   method: "GET" | "POST" | "PATCH" = body ? "POST" : "GET",
+  expectedUserId?: string,
 ): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) throw new ApiError("api_config", 0);
 
   const { data } = await createClient().auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new ApiError("unauthenticated", 401);
+  if (!token || (expectedUserId && data.session?.user.id !== expectedUserId)) {
+    throw new ApiError("unauthenticated", 401);
+  }
 
   const headers = new Headers({ Authorization: `Bearer ${token}` });
   if (body) headers.set("Content-Type", "application/json");

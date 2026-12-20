@@ -12,23 +12,25 @@ function useAccountProfile() {
 
   useEffect(() => {
     const { data } = createClient().auth.onAuthStateChange((_, session) => {
-      setUserId(session?.user.id ?? null);
+      // El login reemplaza la página al autenticar. El salón carga el perfil.
+      setUserId(window.location.pathname === "/login" ? null : session?.user.id ?? null);
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
   const { mutate } = useSWRConfig();
-  const key = userId ? ["profile", userId] : null;
+  const key = userId ? ["profile", userId] as const : null;
   const { data: profile, error, isValidating } = useSWR(
     key,
-    () => getProfile(),
+    ([, id]) => getProfile(id),
     { revalidateOnFocus: false, revalidateOnReconnect: false, shouldRetryOnError: false },
   );
 
-  async function save(changes: Parameters<typeof updateProfile>[0]) {
+  async function save(changes: Parameters<typeof updateProfile>[1]) {
     setSaving(true);
     try {
-      const confirmed = await updateProfile(changes);
+      if (!userId) throw new Error("Missing profile owner");
+      const confirmed = await updateProfile(userId, changes);
       // Una respuesta tardía pertenece a la cuenta que inició el cambio.
       await mutate(key, confirmed, { revalidate: false });
       return confirmed;

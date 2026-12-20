@@ -1,11 +1,15 @@
 from dataclasses import dataclass
 from functools import lru_cache
+from math import isfinite
+from time import time
 from uuid import UUID
 
 import jwt
 from django.conf import settings
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
+
+ISSUED_AT_SKEW_SECONDS = 2
 
 
 @dataclass(frozen=True)
@@ -33,8 +37,15 @@ def verify_token(token: bytes) -> SupabaseUser:
         algorithms=settings.SUPABASE_JWT_ALGORITHMS,
         issuer=settings.SUPABASE_JWT_ISSUER,
         audience=settings.SUPABASE_JWT_AUDIENCE,
-        options={"require": ["exp", "iss", "aud", "sub"]},
+        options={"require": ["exp", "iss", "aud", "sub"], "verify_iat": False},
     )
+    # Solo la emisión admite desfase. PyJWT sigue validando exp y nbf sin margen.
+    if "iat" in claims:
+        issued_at = claims["iat"]
+        if type(issued_at) not in (int, float) or not isfinite(issued_at):
+            raise jwt.exceptions.InvalidIssuedAtError()
+        if issued_at > time() + ISSUED_AT_SKEW_SECONDS:
+            raise jwt.exceptions.ImmatureSignatureError()
     sub = claims["sub"]
     if str(UUID(sub)) != sub:
         raise jwt.exceptions.InvalidSubjectError()
