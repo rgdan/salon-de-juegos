@@ -1,14 +1,10 @@
 import { request } from "./client";
 
-export type GameAction =
-  | { type: "reveal"; row: number; column: number }
-  | { type: "hide_pair" }
-  | { type: "drop"; column: number };
+import type { GameAction, Game } from "@/games";
 
 type Seat = 0 | 1;
-type Game = "memory" | "connect4";
 
-type Cell = {
+export type Cell = {
   row: number;
   column: number;
   state: "hidden" | "revealed" | "matched" | "empty" | "filled";

@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import useSWR from "swr";
+import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
-import { getSession, submitMove, type GameAction, type SessionProjection } from "@/lib/api/sessions";
+import { getSession, submitMove, type SessionProjection } from "@/lib/api/sessions";
 
 export function useSession(id: string) {
   const [sending, setSending] = useState(false);

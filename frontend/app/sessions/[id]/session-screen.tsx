@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Board } from "@/components/Board";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
-import type { GameAction } from "@/lib/api/sessions";
+import { gameAdapters, type GameAction } from "@/games";
 import { useErrorMessage } from "@/lib/language";
 import { useSession } from "./use-session";
 
@@ -17,7 +17,7 @@ export function SessionScreen({ id }: { id: string }) {
   const canPlay = session?.status === "active" && session.phase === "playing" &&
     round?.turn === session.viewer_seat && round.step !== "over" && !sending;
   const actions = canPlay ? round.available_actions : [];
-  const hidePair = actions.find((action) => action.type === "hide_pair");
+  const display = round ? gameAdapters[round.game](round.board, actions, t) : null;
 
   const error = moveError ?? readError;
   const errorCode = error instanceof ApiError ? error.code : "unknown";
@@ -49,29 +49,18 @@ export function SessionScreen({ id }: { id: string }) {
           )}
         </div>
       )}
-      {round && (
+      {round && display && (
         <Board<GameAction>
           rows={round.board.rows}
           columns={round.board.columns}
-          cells={round.board.cells.map(({ row, column, state, appearance }) => ({
-            row,
-            column,
-            label: t("cell", { row: row + 1, column: column + 1, value: appearance?.symbol ?? t(state) }),
-            content: appearance?.symbol ?? (state === "hidden" ? "?" : ""),
-            color: appearance?.color,
-            action: actions.find((action) => action.type === "reveal" && action.row === row && action.column === column),
-          }))}
-          controls={round.board.controls?.map(({ column, enabled }) => ({
-            column,
-            label: t("drop", { column: column + 1 }),
-            content: "↓",
-            enabled: enabled && actions.some((action) => action.type === "drop" && action.column === column),
-            action: { type: "drop", column },
-          }))}
+          cells={display.cells}
+          controls={display.controls}
           onAction={play}
         />
       )}
-      {hidePair && <Button type="button" onClick={() => play(hidePair)}>{t("hidePair")}</Button>}
+      {display?.extra.map(({ action, label }) => (
+        <Button key={action.type} type="button" onClick={() => play(action)}>{label}</Button>
+      ))}
     </main>
   );
 }
