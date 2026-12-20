@@ -9,13 +9,20 @@ export function useSession(id: string) {
   const [sending, setSending] = useState(false);
   const [moveError, setMoveError] = useState<unknown>(null);
   const pending = useRef(false);
+  const latest = useRef<SessionProjection | undefined>(undefined);
+
+  function keepNewest(incoming: SessionProjection) {
+    if (latest.current?.id === incoming.id && latest.current.revision >= incoming.revision) {
+      return latest.current;
+    }
+    latest.current = incoming;
+    return incoming;
+  }
+
   const { data: session, error: readError, isLoading, mutate } = useSWR(
     ["session", id],
-    () => getSession(id),
+    async () => keepNewest(await getSession(id)),
     {
-      // SWR passes the cached value first. Keep it when a read is unchanged or older.
-      compare: (cached, incoming) => cached?.revision === incoming?.revision ||
-        (cached !== undefined && incoming !== undefined && cached.revision > incoming.revision),
       refreshInterval: (data) => {
         if (data?.status === "active" || data?.status === "waiting") return 2_000;
         if (data?.status === "suspended") return 10_000;
@@ -41,9 +48,7 @@ export function useSession(id: string) {
     setSending(true);
     setMoveError(null);
     try {
-      await mutate(() => submitMove(id, session.revision, action), {
-        populateCache: (incoming: SessionProjection, cached) =>
-          cached && cached.revision > incoming.revision ? cached : incoming,
+      await mutate(async () => keepNewest(await submitMove(id, session.revision, action)), {
         revalidate: false,
       });
     } catch (error) {

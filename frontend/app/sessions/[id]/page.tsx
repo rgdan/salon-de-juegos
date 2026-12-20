@@ -3,7 +3,7 @@ import { SessionScreen } from "./session-screen";
 
 async function SessionRoute({ params }: PageProps<"/sessions/[id]">) {
   const { id } = await params;
-  return <SessionScreen id={id} />;
+  return <SessionScreen key={id} id={id} />;
 }
 
 export default function SessionPage(props: PageProps<"/sessions/[id]">) {
