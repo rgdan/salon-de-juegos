@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { authenticate, type AuthMode } from "./auth";
 
@@ -17,7 +17,7 @@ export function AuthForm() {
   const [notice, setNotice] = useState<AuthNotice | null>(null);
   const nextMode = mode === "login" ? "register" : "login";
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
     const form = event.currentTarget;
