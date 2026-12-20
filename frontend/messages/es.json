@@ -2,7 +2,29 @@
   "Common": {
     "title": "Salón de Juegos",
     "host": "Alojar partida",
-    "language": "Idioma"
+    "language": "Idioma",
+    "languageError": "No se pudo guardar el idioma. Vuelve a intentarlo.",
+    "retryLanguage": "Volver a cargar el perfil"
+  },
+  "Profile": {
+    "title": "Mi perfil",
+    "greeting": "Hola, {nick}",
+    "nick": "Nick",
+    "language": "Idioma del perfil",
+    "es": "Español",
+    "en": "Inglés",
+    "points": "Puntos",
+    "level": "Nivel",
+    "beginner": "Principiante",
+    "intermediate": "Intermedio",
+    "advanced": "Avanzado",
+    "loading": "Cargando perfil…",
+    "loadError": "No se pudo cargar tu perfil.",
+    "invalidNick": "Escribí un nick que no esté vacío ni contenga solo espacios.",
+    "save": "Guardar nick",
+    "saving": "Guardando…",
+    "saved": "Nick guardado.",
+    "saveError": "No se pudo guardar tu nick. Volvé a intentarlo."
   },
   "Errors": {
     "room_full": "La sala está llena.",

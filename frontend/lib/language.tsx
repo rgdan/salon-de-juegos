@@ -2,6 +2,7 @@
 
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore } from "react";
+import { usePlayerProfile } from "@/lib/player-profile";
 import es from "@/messages/es.json";
 import en from "@/messages/en.json";
 
@@ -27,7 +28,7 @@ function getLanguage(): Language {
   return currentLanguage;
 }
 
-export function setLanguage(language: Language) {
+export function setGuestLanguage(language: Language) {
   currentLanguage = language;
   try {
     localStorage.setItem("language", language);
@@ -38,7 +39,9 @@ export function setLanguage(language: Language) {
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const locale = useSyncExternalStore<Language>(subscribe, getLanguage, () => "es");
+  const { userId, profile } = usePlayerProfile();
+  const guestLanguage = useSyncExternalStore<Language>(subscribe, getLanguage, () => "es");
+  const locale = userId === null ? guestLanguage : profile?.language ?? "es";
 
   useEffect(() => {
     document.documentElement.lang = locale;

@@ -6,7 +6,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, body?: object): Promise<T> {
+export async function request<T>(
+  path: string,
+  body?: object,
+  method: "GET" | "POST" | "PATCH" = body ? "POST" : "GET",
+): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) throw new ApiError("api_config", 0);
 
@@ -18,7 +22,7 @@ export async function request<T>(path: string, body?: object): Promise<T> {
   if (body) headers.set("Content-Type", "application/json");
 
   const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/v1${path}`, {
-    method: body ? "POST" : "GET",
+    method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { LanguageProvider } from "@/lib/language";
+import { ProfileProvider } from "@/lib/player-profile";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import "./globals.css";
 
@@ -26,12 +27,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <LanguageProvider>
-          <header className="flex justify-end border-b px-6 py-3">
-            <LanguageSelector />
-          </header>
-          {children}
-        </LanguageProvider>
+        <ProfileProvider>
+          <LanguageProvider>
+            <header className="flex justify-end border-b px-6 py-3">
+              <LanguageSelector />
+            </header>
+            {children}
+          </LanguageProvider>
+        </ProfileProvider>
       </body>
     </html>
   );
