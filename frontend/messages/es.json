@@ -7,7 +7,16 @@
   "Errors": {
     "room_full": "La sala está llena.",
     "stale_revision": "La sesión cambió. Actualiza e inténtalo de nuevo.",
-    "unknown": "Algo salió mal. Inténtalo de nuevo."
+    "unknown": "Algo salió mal. Inténtalo de nuevo.",
+    "unauthenticated": "Inicia sesión para acceder a esta sesión.",
+    "forbidden": "No tienes acceso a esta sesión.",
+    "not_found": "No se encontró la sesión.",
+    "invalid_move": "La jugada no es válida.",
+    "column_full": "La columna está llena.",
+    "not_your_turn": "No es tu turno.",
+    "session_not_active": "La sesión está inactiva.",
+    "not_implemented": "Este juego no está disponible por ahora.",
+    "api_config": "Falta la URL de la API del salón."
   },
   "Auth": {
     "login": "Iniciar sesión",
@@ -27,5 +36,33 @@
     "signOut": "Cerrar sesión",
     "signingOut": "Cerrando sesión…",
     "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo."
+  },
+  "Session": {
+    "title": "Sesión de juego",
+    "memory": "Memoria de colores",
+    "connect4": "4 en Línea",
+    "loading": "Cargando sesión…",
+    "sending": "Enviando jugada…",
+    "waiting": "Esperando a otro jugador",
+    "suspended": "Sesión suspendida",
+    "cancelled": "Sesión cancelada",
+    "finished": "Sesión terminada",
+    "roundOver": "Partida terminada",
+    "yourTurn": "Tu turno",
+    "opponentTurn": "Turno del rival",
+    "joinCode": "Código de ingreso: {code}",
+    "draw": "Empate",
+    "win": "Ganaste",
+    "loss": "Perdiste",
+    "signIn": "Iniciar sesión",
+    "refresh": "Actualizar",
+    "cell": "Fila {row}, columna {column}: {value}",
+    "hidden": "Carta oculta",
+    "revealed": "Carta revelada",
+    "matched": "Par encontrado",
+    "empty": "Vacía",
+    "filled": "Ocupada",
+    "drop": "Soltar en la columna {column}",
+    "hidePair": "Ocultar cartas"
   }
 }
