@@ -8,5 +8,24 @@
     "room_full": "The room is full.",
     "stale_revision": "The session changed. Refresh and try again.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "Auth": {
+    "login": "Sign in",
+    "register": "Create account",
+    "email": "Email address",
+    "password": "Password",
+    "loading": "Please wait…",
+    "invalidEmail": "Enter a valid email address.",
+    "missingPassword": "Enter your password.",
+    "invalidCredentials": "Incorrect email or password.",
+    "unconfirmed": "Confirm your email before signing in.",
+    "weakPassword": "Choose a longer password that is harder to guess.",
+    "existingAccount": "An account with this email already exists. Try signing in.",
+    "rateLimit": "Too many attempts. Wait a few minutes and try again.",
+    "confirmEmail": "Check your email to confirm your account. Then you can sign in.",
+    "failure": "We couldn’t complete your request. Please try again.",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutError": "We couldn’t sign you out. Please try again."
   }
 }

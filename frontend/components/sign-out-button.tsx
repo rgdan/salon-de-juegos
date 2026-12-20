@@ -1,10 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
 export function SignOutButton() {
+  const t = useTranslations("Auth");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const loading = status === "loading";
 
@@ -21,13 +23,13 @@ export function SignOutButton() {
   }
 
   return (
-    <div lang="es" className="space-y-2">
+    <div className="space-y-2">
       <Button type="button" variant="outline" disabled={loading} onClick={signOut}>
-        {loading ? "Cerrando sesión…" : "Cerrar sesión"}
+        {loading ? t("signingOut") : t("signOut")}
       </Button>
       {status === "error" && (
         <p role="alert" className="text-sm text-destructive">
-          No pudimos cerrar la sesión. Vuelve a intentarlo.
+          {t("signOutError")}
         </p>
       )}
     </div>

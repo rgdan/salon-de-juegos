@@ -45,7 +45,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={locale === "es" ? es : en}>
+    <NextIntlClientProvider locale={locale} timeZone="UTC" messages={locale === "es" ? es : en}>
       {children}
     </NextIntlClientProvider>
   );

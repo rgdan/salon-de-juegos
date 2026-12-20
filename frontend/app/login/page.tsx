@@ -18,7 +18,6 @@ async function LoginSession() {
 export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
-      <h1 lang="es" className="text-3xl font-bold">Salón de Juegos</h1>
       <Suspense fallback={<div aria-busy="true" className="h-96 animate-pulse rounded-xl bg-muted" />}>
         <LoginSession />
       </Suspense>
