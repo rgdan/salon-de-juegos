@@ -1,15 +1,27 @@
-"use client";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { SignOutButton } from "@/components/sign-out-button";
+import { createClient } from "@/lib/supabase/server";
+import { GameRoom } from "./game-room";
 
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-
-export default function Home() {
-  const t = useTranslations("Common");
+async function ProtectedGameRoom() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 p-8">
-      <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <Button disabled>{t("host")}</Button>
-    </main>
+    <GameRoom>
+      <SignOutButton />
+    </GameRoom>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div aria-busy="true" className="mx-auto mt-8 h-24 w-64 animate-pulse rounded-xl bg-muted" />}>
+      <ProtectedGameRoom />
+    </Suspense>
   );
 }

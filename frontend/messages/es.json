@@ -8,5 +8,24 @@
     "room_full": "La sala está llena.",
     "stale_revision": "La sesión cambió. Actualiza e inténtalo de nuevo.",
     "unknown": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "Auth": {
+    "login": "Iniciar sesión",
+    "register": "Crear cuenta",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "loading": "Procesando…",
+    "invalidEmail": "Escribe un correo electrónico válido.",
+    "missingPassword": "Escribe tu contraseña.",
+    "invalidCredentials": "El correo o la contraseña son incorrectos.",
+    "unconfirmed": "Confirma tu correo antes de iniciar sesión.",
+    "weakPassword": "Elige una contraseña más larga y difícil de adivinar.",
+    "existingAccount": "Ya existe una cuenta con este correo. Intenta iniciar sesión.",
+    "rateLimit": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "confirmEmail": "Revisa tu correo para confirmar la cuenta. Después podrás iniciar sesión.",
+    "failure": "No pudimos completar la solicitud. Vuelve a intentarlo.",
+    "signOut": "Cerrar sesión",
+    "signingOut": "Cerrando sesión…",
+    "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo."
   }
 }
