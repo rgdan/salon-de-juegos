@@ -120,7 +120,18 @@ engines.register("memory", "1", MemoryEngine())
 
 El identificador del juego debe coincidir con el `game` del contrato. Para cambiar las reglas se registra otra versión (`"2"`): las partidas nuevas usan la vigente y las que están en curso conservan la suya, porque cada `GameRound` guarda su `game` y `engine_version`. `start_round` (`backend/api/sessions/rounds.py`) crea la partida con el motor vigente. No hay que tocar vistas, servicios ni el contrato.
 
-Los motores de Memoria y 4 en Línea los entregan SDJ-18 y SDJ-20; mientras no estén registrados, jugar responde `501 not_implemented`.
+Mientras un juego no tenga motor registrado, jugarlo responde `501 not_implemented`. Hoy está registrado 4 en Línea; el de Memoria lo entrega SDJ-18.
+
+### Motor de 4 en Línea
+
+`backend/api/games/connect4.py`, registrado como `connect4` versión `1`. Tablero de 6 filas × 7 columnas; la fila `0` es la de arriba.
+
+- **Jugada:** `{"type": "drop", "column": n}`. La ficha cae a la casilla libre más baja de la columna. Cualquier otro campo (por ejemplo `row`), una columna que no sea un entero entre 0 y 6, o una acción distinta de `drop` se rechaza con `422 invalid_move`; una columna llena, con `422 column_full`. El estado anterior se conserva.
+- **Turnos:** empieza el asiento 0 (anfitrión) y se alterna. El turno lo valida el servicio de jugadas, igual que para cualquier motor.
+- **Resultado:** gana quien primero junta 4 o más fichas seguidas en horizontal, vertical o cualquiera de las dos diagonales. Si el tablero se llena sin ganador, es empate. La victoria se comprueba antes que el empate, así que una jugada que llena el tablero y alinea cuatro es victoria. El resultado propuesto es 3 puntos por victoria, 1 por empate y 0 por derrota. Al terminar, la proyección trae `step: "over"` y `turn: null`, y no se aceptan más jugadas.
+- **Estilo de fichas** (`config.tokens`, se guarda con la partida): `sun_moon` (asiento 0 sol ámbar, asiento 1 luna índigo) o `circle_diamond` (asiento 0 círculo rojo, asiento 1 rombo morado). Cada ficha lleva color y símbolo para distinguirla sin depender del color.
+
+Guardar el resultado de la ronda y los puntos, y pasar a la siguiente partida, es de SDJ-17.
 
 ## Despliegue
 
