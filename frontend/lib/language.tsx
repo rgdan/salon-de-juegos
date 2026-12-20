@@ -54,7 +54,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 export function useErrorMessage() {
   const t = useTranslations("Errors");
   return (code: string) => {
-    if (code === "room_full" || code === "stale_revision") return t(code);
-    return t("unknown");
+    return t(t.has(code) ? code : "unknown");
   };
 }

@@ -7,7 +7,16 @@
   "Errors": {
     "room_full": "The room is full.",
     "stale_revision": "The session changed. Refresh and try again.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "unauthenticated": "Sign in to access this session.",
+    "forbidden": "You don’t have access to this session.",
+    "not_found": "Session not found.",
+    "invalid_move": "That move is invalid.",
+    "column_full": "That column is full.",
+    "not_your_turn": "It’s not your turn.",
+    "session_not_active": "The session is inactive.",
+    "not_implemented": "This game is unavailable right now.",
+    "api_config": "The game API URL is missing."
   },
   "Auth": {
     "login": "Sign in",
@@ -27,5 +36,33 @@
     "signOut": "Sign out",
     "signingOut": "Signing out…",
     "signOutError": "We couldn’t sign you out. Please try again."
+  },
+  "Session": {
+    "title": "Game session",
+    "memory": "Color Memory",
+    "connect4": "Connect Four",
+    "loading": "Loading session…",
+    "sending": "Sending move…",
+    "waiting": "Waiting for another player",
+    "suspended": "Session suspended",
+    "cancelled": "Session cancelled",
+    "finished": "Session finished",
+    "roundOver": "Round over",
+    "yourTurn": "Your turn",
+    "opponentTurn": "Opponent’s turn",
+    "joinCode": "Join code: {code}",
+    "draw": "Draw",
+    "win": "You won",
+    "loss": "You lost",
+    "signIn": "Sign in",
+    "refresh": "Refresh",
+    "cell": "Row {row}, column {column}: {value}",
+    "hidden": "Hidden card",
+    "revealed": "Revealed card",
+    "matched": "Matched card",
+    "empty": "Empty",
+    "filled": "Occupied",
+    "drop": "Drop in column {column}",
+    "hidePair": "Hide cards"
   }
 }

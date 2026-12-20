@@ -4,26 +4,13 @@ Las decisiones de aplicacion (turno, revision, acceso) y de juego (jugada
 valida) las toman el servicio de sesion y el motor, no estas clases.
 """
 
-from collections.abc import Mapping
-
 from rest_framework import serializers
 
+from .games.validation import ACTION_FIELDS, CONFIG_SERIALIZERS
+from .games.validation.base import StrictSerializer
+
 LANGUAGES = ("es", "en")
-GAMES = ("memory", "connect4")
-MEMORY_PAIRS = (6, 8)
-TOKEN_STYLES = ("sun_moon", "circle_diamond")
 SESSION_ACTIONS = ("suspend", "resume", "cancel", "advance")
-
-
-class StrictSerializer(serializers.Serializer):
-    """Rechaza campos desconocidos: el contrato no acepta cuerpos con extras."""
-
-    def to_internal_value(self, data):
-        if isinstance(data, Mapping):
-            unknown = sorted(set(data) - set(self.fields))
-            if unknown:
-                raise serializers.ValidationError({key: ["Unknown field."] for key in unknown})
-        return super().to_internal_value(data)
 
 
 class ProfileUpdateSerializer(StrictSerializer):
@@ -36,29 +23,12 @@ class ProfileUpdateSerializer(StrictSerializer):
         return attrs
 
 
-class MemoryConfigSerializer(StrictSerializer):
-    pairs = serializers.ChoiceField(choices=MEMORY_PAIRS)
-
-    def to_internal_value(self, data):
-        # ChoiceField compara por tipo: se acepta solo el entero, no "6".
-        if isinstance(data, Mapping) and isinstance(data.get("pairs"), (str, bool)):
-            raise serializers.ValidationError({"pairs": ["Must be an integer."]})
-        return super().to_internal_value(data)
-
-
-class Connect4ConfigSerializer(StrictSerializer):
-    tokens = serializers.ChoiceField(choices=TOKEN_STYLES)
-
-
-_CONFIG_SERIALIZERS = {"memory": MemoryConfigSerializer, "connect4": Connect4ConfigSerializer}
-
-
 class RoundConfigSerializer(StrictSerializer):
-    game = serializers.ChoiceField(choices=GAMES)
+    game = serializers.ChoiceField(choices=tuple(CONFIG_SERIALIZERS))
     config = serializers.DictField()
 
     def validate(self, attrs):
-        config = _CONFIG_SERIALIZERS[attrs["game"]](data=attrs["config"])
+        config = CONFIG_SERIALIZERS[attrs["game"]](data=attrs["config"])
         if not config.is_valid():
             raise serializers.ValidationError({"config": config.errors})
         attrs["config"] = config.validated_data
@@ -79,11 +49,11 @@ class JoinSerializer(StrictSerializer):
 class ActionSerializer(StrictSerializer):
     """Jugada: `reveal` (fila y columna), `hide_pair` (nada) o `drop` (columna)."""
 
-    type = serializers.ChoiceField(choices=("reveal", "hide_pair", "drop"))
+    type = serializers.ChoiceField(choices=tuple(ACTION_FIELDS))
     row = serializers.IntegerField(min_value=0, required=False)
     column = serializers.IntegerField(min_value=0, required=False)
 
-    REQUIRED = {"reveal": {"row", "column"}, "hide_pair": set(), "drop": {"column"}}
+    REQUIRED = ACTION_FIELDS
 
     def validate(self, attrs):
         required = self.REQUIRED[attrs["type"]]
