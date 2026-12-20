@@ -1,6 +1,6 @@
-"""Modelos de sesion y partida (SDJ-16).
+"""Modelos de perfil, sesion y partida.
 
-Tres tablas:
+- PlayerProfile: preferencias y puntos de cada jugador.
 - GameSession: la sesion de dos jugadores y su ciclo de vida.
 - SessionParticipant: quien ocupa cada asiento (0 anfitrion, 1 invitado).
 - GameRound: cada partida del plan, con su estado interno PRIVADO.
@@ -14,6 +14,38 @@ import uuid
 
 from django.db import models
 from django.db.models import Q
+
+
+class Language(models.TextChoices):
+    ES = "es"
+    EN = "en"
+
+
+class PlayerProfile(models.Model):
+    user_sub = models.CharField(max_length=64, primary_key=True, editable=False)
+    nick = models.CharField(max_length=30, null=True, blank=True)
+    language = models.CharField(max_length=2, choices=Language.choices, default=Language.ES)
+    points = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(nick__isnull=True) | Q(nick__regex=r"\S"),
+                name="profile_nick_not_blank",
+            ),
+            models.CheckConstraint(
+                condition=Q(language__in=Language.values),
+                name="profile_language_valid",
+            ),
+        ]
+
+    @property
+    def level(self) -> str:
+        if self.points >= 25:
+            return "advanced"
+        if self.points >= 10:
+            return "intermediate"
+        return "beginner"
 
 
 class SessionStatus(models.TextChoices):

@@ -13,8 +13,18 @@ LANGUAGES = ("es", "en")
 SESSION_ACTIONS = ("suspend", "resume", "cancel", "advance")
 
 
+class NickField(serializers.CharField):
+    def to_internal_value(self, data):
+        if not isinstance(data, str):
+            self.fail("invalid")
+        # El límite incluye los espacios que DRF recorta después.
+        if self.max_length is not None and len(data) > self.max_length:
+            self.fail("max_length", max_length=self.max_length)
+        return super().to_internal_value(data)
+
+
 class ProfileUpdateSerializer(StrictSerializer):
-    nick = serializers.CharField(max_length=30, required=False)  # vacio o solo espacios -> error
+    nick = NickField(max_length=30, required=False)
     language = serializers.ChoiceField(choices=LANGUAGES, required=False)
 
     def validate(self, attrs):

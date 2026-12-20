@@ -6,19 +6,26 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, body?: object): Promise<T> {
+export async function request<T>(
+  path: string,
+  body?: object,
+  method: "GET" | "POST" | "PATCH" = body ? "POST" : "GET",
+  expectedUserId?: string,
+): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) throw new ApiError("api_config", 0);
 
   const { data } = await createClient().auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new ApiError("unauthenticated", 401);
+  if (!token || (expectedUserId && data.session?.user.id !== expectedUserId)) {
+    throw new ApiError("unauthenticated", 401);
+  }
 
   const headers = new Headers({ Authorization: `Bearer ${token}` });
   if (body) headers.set("Content-Type", "application/json");
 
   const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/v1${path}`, {
-    method: body ? "POST" : "GET",
+    method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",

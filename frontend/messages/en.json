@@ -2,7 +2,29 @@
   "Common": {
     "title": "Game Room",
     "host": "Host game",
-    "language": "Language"
+    "language": "Language",
+    "languageError": "Couldn’t save the language. Please try again.",
+    "retryLanguage": "Reload profile"
+  },
+  "Profile": {
+    "title": "My profile",
+    "greeting": "Hello, {nick}",
+    "nick": "Nickname",
+    "language": "Profile language",
+    "es": "Spanish",
+    "en": "English",
+    "points": "Points",
+    "level": "Level",
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced",
+    "loading": "Loading profile…",
+    "loadError": "Couldn’t load your profile.",
+    "invalidNick": "Enter a nickname that isn’t empty or just spaces.",
+    "save": "Save nickname",
+    "saving": "Saving…",
+    "saved": "Nickname saved.",
+    "saveError": "Couldn’t save your nickname. Please try again."
   },
   "Errors": {
     "room_full": "The room is full.",
