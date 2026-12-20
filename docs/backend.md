@@ -120,7 +120,11 @@ engines.register("memory", "1", MemoryEngine())
 
 El identificador del juego debe coincidir con el `game` del contrato. Para cambiar las reglas se registra otra versión (`"2"`): las partidas nuevas usan la vigente y las que están en curso conservan la suya, porque cada `GameRound` guarda su `game` y `engine_version`. `start_round` (`backend/api/sessions/rounds.py`) crea la partida con el motor vigente. No hay que tocar vistas, servicios ni el contrato.
 
-Mientras un juego no tenga motor registrado, jugarlo responde `501 not_implemented`. Hoy está registrado 4 en Línea; el de Memoria lo entrega SDJ-18.
+Mientras un juego no tenga motor registrado, jugarlo responde `501 not_implemented`. Están registrados 4 en Línea y Memoria, ambos en versión `1`.
+
+Memoria usa 6 pares (3 × 4) u 8 pares (4 × 4). Un fallo deja ambas cartas visibles en `hide_pending` hasta que el siguiente jugador envía `hide_pair`. El marcador de la ronda cuenta pares y el resultado otorga los puntos de sesión definidos en OpenAPI.
+
+Pendiente de coordinación visual: el adaptador de Memoria muestra los nombres de los símbolos como texto. El tablero aplica el color directamente en CSS, donde `amber` (estrella en los ejemplos de la API) requiere una equivalencia a un color válido.
 
 ### Motor de 4 en Línea
 
