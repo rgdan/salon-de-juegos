@@ -4,6 +4,10 @@ import type { GameAction, Game } from "@/games";
 
 type Seat = 0 | 1;
 
+export type RoundConfig =
+  | { game: "memory"; config: { pairs: 6 | 8 } }
+  | { game: "connect4"; config: { tokens: "sun_moon" | "circle_diamond" } };
+
 export type Cell = {
   row: number;
   column: number;
@@ -13,11 +17,18 @@ export type Cell = {
 
 type Result = { outcome: "win" | "draw"; winner_seat: Seat | null };
 
-export type SessionProjection = {
+export type SessionSummary = {
   id: string;
-  code: string | null;
   revision: number;
   status: "waiting" | "active" | "suspended" | "cancelled" | "finished";
+  players: { seat: Seat; nick: string | null }[];
+  progress: { index: number; total: number };
+  scores: { seat: Seat; points: number }[];
+  result: Result | null;
+};
+
+export type SessionProjection = SessionSummary & {
+  code: string | null;
   phase: "playing" | "between_rounds" | null;
   viewer_seat: Seat;
   round: {
@@ -33,13 +44,24 @@ export type SessionProjection = {
       controls: { type: "drop"; column: number; enabled: boolean }[] | null;
     };
   } | null;
-  result: Result | null;
 };
 
-export function getSession(id: string) {
-  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/`);
+export function createSession(rounds: RoundConfig[]) {
+  return request<SessionProjection>("/sessions/", { rounds });
 }
 
-export function submitMove(id: string, revision: number, action: GameAction) {
-  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action });
+export function joinSession(code: string) {
+  return request<SessionProjection>("/sessions/join/", { code });
+}
+
+export function listSessions(userId: string) {
+  return request<{ results: SessionSummary[] }>("/sessions/", undefined, "GET", userId);
+}
+
+export function getSession(id: string, userId: string) {
+  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/`, undefined, "GET", userId);
+}
+
+export function submitMove(id: string, revision: number, action: GameAction, userId: string) {
+  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
 }

@@ -1,0 +1,66 @@
+"use client";
+
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import useSWR from "swr";
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/client";
+import { listSessions } from "@/lib/api/sessions";
+import { useErrorMessage } from "@/lib/language";
+
+export function SessionList({ userId }: { userId: string }) {
+  const t = useTranslations("Session");
+  const errorMessage = useErrorMessage();
+  const { data, error, isLoading, isValidating, mutate } = useSWR(
+    ["sessions", userId],
+    () => listSessions(userId),
+    {
+      dedupingInterval: 0,
+      shouldRetryOnError: false,
+      refreshInterval: (data) => data?.results.some(
+        ({ status }) => status === "waiting" || status === "active"
+      ) ? 10_000 : 0,
+    },
+  );
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{t("mine")}</h2>
+        <Button type="button" variant="outline" disabled={isValidating} onClick={() => void mutate()}>
+          {t("refresh")}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(error instanceof ApiError ? error.code : "unknown")}
+        </p>
+      ) : isLoading || !data ? (
+        <p role="status">{t("loadingList")}</p>
+      ) : data.results.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("noSessions")}</p>
+      ) : (
+        <ul className="divide-y">
+          {data.results.map(({ id, players, status, progress }) => (
+            <li key={id}>
+              <Link href={`/sessions/${encodeURIComponent(id)}`}
+                className="flex items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-muted">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">
+                    {players.map(({ nick, seat }) => nick || t("player", { number: seat + 1 })).join(" · ")}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(status)} · {t("games", { count: progress.total })}
+                  </p>
+                  <p className="font-mono text-xs text-muted-foreground">#{id.slice(0, 8)}</p>
+                </div>
+                <ChevronRight className="size-5 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

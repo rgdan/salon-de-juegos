@@ -1,0 +1,44 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { ApiError } from "@/lib/api/client";
+import type { SessionProjection } from "@/lib/api/sessions";
+import { useErrorMessage } from "@/lib/language";
+
+export function useSessionAdmission(onSuccess: () => void) {
+  const router = useRouter();
+  const errorMessage = useErrorMessage();
+  const pending = useRef(false);
+  const [sending, setSending] = useState(false);
+  const [navigating, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(operation: () => Promise<SessionProjection>) {
+    if (pending.current || navigating) return;
+    pending.current = true;
+    setSending(true);
+    setError(null);
+    try {
+      const session = await operation();
+      startTransition(() => {
+        onSuccess();
+        router.push(`/sessions/${encodeURIComponent(session.id)}`);
+      });
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : "unknown");
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
+  }
+
+  return {
+    submit,
+    sending: sending || navigating,
+    error: error && errorMessage(error),
+    clearError: () => setError(null),
+  };
+}
+
+export type Admission = ReturnType<typeof useSessionAdmission>;

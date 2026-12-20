@@ -6,7 +6,7 @@ import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
 import { getSession, submitMove, type SessionProjection } from "@/lib/api/sessions";
 
-export function useSession(id: string) {
+export function useSession(id: string, userId: string) {
   const [sending, setSending] = useState(false);
   const [moveError, setMoveError] = useState<unknown>(null);
   const pending = useRef(false);
@@ -21,8 +21,8 @@ export function useSession(id: string) {
   }
 
   const { data: session, error: readError, isLoading, mutate } = useSWR(
-    ["session", id],
-    async () => keepNewest(await getSession(id)),
+    ["session", userId, id],
+    async () => keepNewest(await getSession(id, userId)),
     {
       refreshInterval: (data) => {
         if (data?.status === "active" || data?.status === "waiting") return 2_000;
@@ -49,7 +49,7 @@ export function useSession(id: string) {
     setSending(true);
     setMoveError(null);
     try {
-      await mutate(async () => keepNewest(await submitMove(id, session.revision, action)), {
+      await mutate(async () => keepNewest(await submitMove(id, session.revision, action, userId)), {
         revalidate: false,
       });
     } catch (error) {
