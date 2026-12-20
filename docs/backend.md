@@ -85,9 +85,42 @@ La migración `0002` activa Row Level Security sin políticas y revoca los permi
 
 Suspender y reanudar no tocan la fase, la partida actual ni su estado, por eso al reanudar vuelven exactos el turno, el tablero, el marcador y, en Memoria, una carta revelada o un par pendiente.
 
-Todo cambio sobre una sesión pasa por `locked_session` (`backend/api/sessions/transactions.py`): bloquea la fila, comprueba acceso y `revision`, y sube la `revision` al confirmar. Dos cambios simultáneos dejan un único estado y el otro recibe `409 stale_revision`. Las jugadas y el avance deben usar la misma función.
+Todo cambio sobre una sesión pasa por `locked_session` (`backend/api/sessions/transactions.py`): bloquea la fila, comprueba acceso y `revision`, y sube la `revision` al confirmar. Dos cambios simultáneos dejan un único estado y el otro recibe `409 stale_revision`. Las jugadas y el avance usan la misma función.
 
 El tablero de cada ronda lo entrega el motor registrado en `backend/api/engines.py` por juego y versión. Mientras un motor no esté registrado, leer una sesión con partida en curso responde `501 not_implemented`.
+
+## Jugadas y motores de juego
+
+`POST /api/v1/sessions/{id}/moves/` recibe la jugada y la `revision` que el cliente vio. Dentro de `locked_session` el servicio (`backend/api/sessions/moves.py`) carga el estado desde la base, nunca desde el cliente, y comprueba en este orden:
+
+1. participante de la sesión (`403`) y revisión vigente (`409 stale_revision`);
+2. sesión activa (`409 session_not_active`) y fase de juego (`409 conflict` entre partidas);
+3. partida sin terminar y turno de quien juega (`422 invalid_move`, `422 not_your_turn`);
+4. reglas del juego, que valida el motor (`422 invalid_move`, `422 column_full`...).
+
+Si algo falla, la transacción se revierte y el estado y la revisión anteriores se conservan. Si todo sale bien, se guarda el estado nuevo, sube la revisión y se devuelve la proyección visible para quien jugó. El turno y el fin de partida se leen de `project`, así que ningún motor puede olvidarse de validarlos.
+
+Cuando una jugada termina la partida, queda guardado el estado terminal (`step: "over"`) y la partida deja de aceptar jugadas. Guardar el resultado de la ronda, los puntos y pasar a la fase entre partidas corresponde a SDJ-17.
+
+### Dónde se registra un motor adicional
+
+Un motor es una clase con tres funciones (`Engine` en `backend/api/engines.py`), sin acceso a la base ni a HTTP:
+
+| Función | Qué hace |
+| --- | --- |
+| `start(config)` | Estado inicial de la partida con la configuración elegida. |
+| `apply(state, config, seat, action)` | Aplica la jugada y devuelve el estado nuevo; rechaza con `ApiError` lo que las reglas no permitan. |
+| `project(state, config, viewer_seat)` | Devuelve solo lo que ese jugador puede ver (en Memoria, una carta oculta no lleva color ni símbolo) con `turn`, `step` y `available_actions`. |
+
+Se registra en **un solo lugar**, `backend/api/games/__init__.py`, dentro de `register_engines()`, que se ejecuta al arrancar Django:
+
+```python
+engines.register("memory", "1", MemoryEngine())
+```
+
+El identificador del juego debe coincidir con el `game` del contrato. Para cambiar las reglas se registra otra versión (`"2"`): las partidas nuevas usan la vigente y las que están en curso conservan la suya, porque cada `GameRound` guarda su `game` y `engine_version`. `start_round` (`backend/api/sessions/rounds.py`) crea la partida con el motor vigente. No hay que tocar vistas, servicios ni el contrato.
+
+Los motores de Memoria y 4 en Línea los entregan SDJ-18 y SDJ-20; mientras no estén registrados, jugar responde `501 not_implemented`.
 
 ## Despliegue
 
