@@ -119,6 +119,12 @@
     "empty": "Empty",
     "filled": "Occupied",
     "drop": "Drop in column {column}",
-    "hidePair": "Hide cards"
+    "hidePair": "Hide cards",
+    "sun": "Sun",
+    "moon": "Moon",
+    "circle": "Circle",
+    "diamond": "Diamond",
+    "columnFull": "Column {column} full",
+    "youPlay": "You play with {token}"
   }
 }
