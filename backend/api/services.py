@@ -76,7 +76,11 @@ class UnavailableProfileService:
 
 
 class UnavailableSessionService:
-    """Valor por defecto hasta que SDJ-13, 15 y 16 conecten sesiones y motores."""
+    """Base cuyos metodos responden 501 `not_implemented`.
+
+    `DatabaseSessionService` (api/sessions/service.py) implementa hoy sesiones, ciclo de vida,
+    jugadas y avance; esta clase queda como respuesta por defecto para lo que un servicio no cubra.
+    """
 
     def list(self, actor):
         raise _unavailable()
