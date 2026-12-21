@@ -125,6 +125,25 @@
     "circle": "Circle",
     "diamond": "Diamond",
     "columnFull": "Column {column} full",
-    "youPlay": "You play with {token}"
+    "youPlay": "You play with {token}",
+    "memoryCard": "{state}: {color}, {symbol}",
+    "red": "red",
+    "blue": "blue",
+    "green": "green",
+    "amber": "amber",
+    "purple": "purple",
+    "teal": "teal",
+    "orange": "orange",
+    "pink": "pink",
+    "triangle": "triangle",
+    "square": "square",
+    "star": "star",
+    "cross": "cross",
+    "heart": "heart",
+    "hexagon": "hexagon",
+    "roundScore": "Round score",
+    "yourPairs": "Your pairs: {count}",
+    "opponentPairs": "Opponent pairs: {count}",
+    "mismatch": "The cards do not match. The next player must hide them."
   }
 }

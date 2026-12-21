@@ -36,6 +36,7 @@ export type SessionProjection = SessionSummary & {
     config: { pairs?: 6 | 8; tokens?: "sun_moon" | "circle_diamond" };
     step: "play" | "hide_pending" | "over";
     turn: Seat | null;
+    score: { seat: Seat; points: number }[] | null;
     result: Result | null;
     available_actions: GameAction[];
     board: {
