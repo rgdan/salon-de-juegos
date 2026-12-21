@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Board } from "@/components/Board";
+import { WaitingRoom } from "@/components/sessions/waiting-room";
+import { usePlayerProfile } from "@/lib/player-profile";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { gameAdapters, type GameAction } from "@/games";
@@ -10,9 +12,17 @@ import { useErrorMessage } from "@/lib/language";
 import { useSession } from "./use-session";
 
 export function SessionScreen({ id }: { id: string }) {
+  const { userId } = usePlayerProfile();
+  const t = useTranslations("Session");
+  if (userId === undefined) return <main role="status">{t("loading")}</main>;
+  if (!userId) return <main><Link href="/login" className="underline">{t("signIn")}</Link></main>;
+  return <PlayerSession key={userId} id={id} userId={userId} />;
+}
+
+function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
   const errorMessage = useErrorMessage();
-  const { session, readError, isLoading, sending, moveError, refresh, play } = useSession(id);
+  const { session, readError, isLoading, sending, moveError, refresh, play } = useSession(id, userId);
   const round = session?.round;
   const canPlay = session?.status === "active" && session.phase === "playing" &&
     round?.turn === session.viewer_seat && round.step !== "over" && !sending;
@@ -35,8 +45,8 @@ export function SessionScreen({ id }: { id: string }) {
     <main className="mx-auto w-full max-w-xl space-y-4 p-6">
       <h1 className="text-2xl font-bold">{t(round?.game ?? "title")}</h1>
       {status && <p role="status">{t(status)}</p>}
-      {session?.status === "waiting" && session.code && (
-        <p>{t("joinCode", { code: session.code })}</p>
+      {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
+        <WaitingRoom code={session.code} />
       )}
       {result && <p>{t(outcome)}</p>}
       {error != null && (
@@ -61,6 +71,7 @@ export function SessionScreen({ id }: { id: string }) {
       {display?.extra.map(({ action, label }) => (
         <Button key={action.type} type="button" onClick={() => play(action)}>{label}</Button>
       ))}
+      <Link className="inline-block text-sm underline" href="/">{t("back")}</Link>
     </main>
   );
 }

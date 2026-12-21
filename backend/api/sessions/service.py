@@ -1,29 +1,29 @@
-"""Servicio de sesiones respaldado por Postgres (SDJ-16).
-
-Implementa lo que entregan SDJ-16 (listar, leer y los cambios de ciclo de vida:
-suspender, reanudar y cancelar) y SDJ-13 (jugadas). El resto sigue respondiendo 501
-hasta que cada historia lo conecte:
-
-- `create` y `join`  -> SDJ-15 (alojar y unirse con codigo)
-- `act("advance")`   -> SDJ-17 (avanzar a la siguiente partida)
-
-Quien implemente esos metodos puede extender esta clase y reutilizar
-`locked_session` para coordinarse sobre la misma sesion.
-"""
+"""Servicio de sesiones respaldado por Postgres. El avance de ronda queda para SDJ-17."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from .lifecycle import ACTIONS
+from django.db import transaction
+
 from ..models import GameSession
 from ..services import UnavailableSessionService
+from .admission import create_session, join_session
+from .lifecycle import ACTIONS
 from .moves import play
 from .projection import project, summarize
 from .transactions import locked_session, read_session
 
 
 class DatabaseSessionService(UnavailableSessionService):
+    @transaction.atomic
+    def create(self, actor: str, rounds: list[dict[str, Any]]) -> dict[str, Any]:
+        return project(create_session(actor, rounds))
+
+    @transaction.atomic
+    def join(self, actor: str, code: str) -> dict[str, Any]:
+        return project(join_session(actor, code))
+
     def list(self, actor: str) -> list[dict[str, Any]]:
         sessions = (
             GameSession.objects.filter(participants__user_sub=actor)

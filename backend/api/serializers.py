@@ -13,7 +13,7 @@ LANGUAGES = ("es", "en")
 SESSION_ACTIONS = ("suspend", "resume", "cancel", "advance")
 
 
-class NickField(serializers.CharField):
+class StrictTextField(serializers.CharField):
     def to_internal_value(self, data):
         if not isinstance(data, str):
             self.fail("invalid")
@@ -24,7 +24,7 @@ class NickField(serializers.CharField):
 
 
 class ProfileUpdateSerializer(StrictSerializer):
-    nick = NickField(max_length=30, required=False)
+    nick = StrictTextField(max_length=30, required=False)
     language = serializers.ChoiceField(choices=LANGUAGES, required=False)
 
     def validate(self, attrs):
@@ -50,7 +50,7 @@ class CreateSessionSerializer(StrictSerializer):
 
 
 class JoinSerializer(StrictSerializer):
-    code = serializers.CharField(max_length=32)  # se recortan espacios; vacio -> error
+    code = StrictTextField(max_length=32)
 
     def validate_code(self, value):
         return value.upper()
