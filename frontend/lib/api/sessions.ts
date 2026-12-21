@@ -33,6 +33,7 @@ export type SessionProjection = SessionSummary & {
   viewer_seat: Seat;
   round: {
     game: Game;
+    config: { pairs?: 6 | 8; tokens?: "sun_moon" | "circle_diamond" };
     step: "play" | "hide_pending" | "over";
     turn: Seat | null;
     result: Result | null;

@@ -8,6 +8,7 @@ import { usePlayerProfile } from "@/lib/player-profile";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { gameAdapters, type GameAction } from "@/games";
+import { playerToken } from "@/games/connect4";
 import { useErrorMessage } from "@/lib/language";
 import { useSession } from "./use-session";
 
@@ -37,6 +38,7 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
     else status = round?.turn === session.viewer_seat ? "yourTurn" : "opponentTurn";
   }
 
+  const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
   const result = session?.result ?? round?.result;
   const outcome = result?.outcome === "draw" ? "draw" :
     result?.winner_seat === session?.viewer_seat ? "win" : "loss";
@@ -45,6 +47,7 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
     <main className="mx-auto w-full max-w-xl space-y-4 p-6">
       <h1 className="text-2xl font-bold">{t(round?.game ?? "title")}</h1>
       {status && <p role="status">{t(status)}</p>}
+      {token && <p>{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
       {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
         <WaitingRoom code={session.code} />
       )}

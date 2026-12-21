@@ -119,6 +119,12 @@
     "empty": "Vacía",
     "filled": "Ocupada",
     "drop": "Soltar en la columna {column}",
-    "hidePair": "Ocultar cartas"
+    "hidePair": "Ocultar cartas",
+    "sun": "Sol",
+    "moon": "Luna",
+    "circle": "Círculo",
+    "diamond": "Rombo",
+    "columnFull": "Columna {column} llena",
+    "youPlay": "Juegas con {token}"
   }
 }
