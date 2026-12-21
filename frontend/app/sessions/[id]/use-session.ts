@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
-import { getSession, submitMove, type SessionProjection } from "@/lib/api/sessions";
+import { advanceSession, getSession, submitMove, type SessionProjection } from "@/lib/api/sessions";
+import { usePlayerProfile } from "@/lib/player-profile";
 
 export function useSession(id: string, userId: string) {
-  const [sending, setSending] = useState(false);
-  const [moveError, setMoveError] = useState<unknown>(null);
+  const [sending, setSending] = useState<"sending" | "advancing" | null>(null);
+  const [actionError, setActionError] = useState<unknown>(null);
   const pending = useRef(false);
   const latest = useRef<SessionProjection | undefined>(undefined);
 
@@ -37,31 +38,58 @@ export function useSession(id: string, userId: string) {
     },
   );
 
+  const { profile, retry: refreshProfile, isValidating, saving } = usePlayerProfile();
+  const syncedRounds = useRef<number | null>(profile ? 0 : null);
+  // El invitado puede recibir la siguiente ronda sin haber visto la pausa.
+  const completed = session && session.progress.index + (session.round?.result ? 1 : 0);
+  useEffect(() => {
+    if (completed === undefined) return;
+    // Al abrir la página desde cero, el proveedor ya consulta el perfil.
+    if (syncedRounds.current === null) {
+      syncedRounds.current = completed;
+      return;
+    }
+    if (completed <= syncedRounds.current || saving || isValidating) return;
+    syncedRounds.current = completed;
+    void refreshProfile();
+  }, [completed, saving, isValidating, refreshProfile]);
+
   async function refresh() {
-    setMoveError(null);
+    setActionError(null);
     await mutate().catch(() => undefined);
   }
 
-  async function play(action: GameAction) {
+  async function send(action: GameAction | "advance") {
     if (!session || pending.current) return;
+    if (action === "advance" && !canAdvance) return;
 
     pending.current = true;
-    setSending(true);
-    setMoveError(null);
+    setSending(action === "advance" ? "advancing" : "sending");
+    setActionError(null);
     try {
-      await mutate(async () => keepNewest(await submitMove(id, session.revision, action, userId)), {
-        revalidate: false,
-      });
+      await mutate(async () => {
+        const next = action === "advance"
+          ? await advanceSession(id, session.revision, userId)
+          : await submitMove(id, session.revision, action, userId);
+        return keepNewest(next);
+      }, { revalidate: false });
     } catch (error) {
       if (error instanceof ApiError && error.code === "stale_revision") {
         await mutate().catch(() => undefined);
       }
-      setMoveError(error);
+      setActionError(error);
     } finally {
       pending.current = false;
-      setSending(false);
+      setSending(null);
     }
   }
 
-  return { session, readError, isLoading, sending, moveError, refresh, play };
+  const canAdvance = session?.status === "active" && session.phase === "between_rounds" &&
+    session.viewer_seat === 0 && !!session.next_game && !!session.round?.result;
+
+  return {
+    session, readError, isLoading, sending, actionError, refresh, canAdvance,
+    play: (action: GameAction) => send(action),
+    advance: () => send("advance"),
+  };
 }

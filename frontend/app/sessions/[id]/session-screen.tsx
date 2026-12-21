@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Board } from "@/components/Board";
 import { WaitingRoom } from "@/components/sessions/waiting-room";
+import { SessionScore } from "@/components/sessions/session-score";
+import { RoundResult } from "@/components/sessions/round-result";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -23,25 +25,23 @@ export function SessionScreen({ id }: { id: string }) {
 function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
   const errorMessage = useErrorMessage();
-  const { session, readError, isLoading, sending, moveError, refresh, play } = useSession(id, userId);
+  const { session, readError, isLoading, sending, actionError, refresh, play, advance, canAdvance } =
+    useSession(id, userId);
   const round = session?.round;
   const canPlay = session?.status === "active" && session.phase === "playing" &&
     round?.turn === session.viewer_seat && round.step !== "over" && !sending;
   const actions = canPlay ? round.available_actions : [];
   const display = round ? gameAdapters[round.game](round.board, actions, t) : null;
 
-  const error = moveError ?? readError;
+  const error = actionError ?? readError;
   const errorCode = error instanceof ApiError ? error.code : "unknown";
-  let status = sending ? "sending" : isLoading ? "loading" : session?.status;
+  let status = sending ?? (isLoading ? "loading" : session?.status);
   if (!sending && session?.status === "active") {
     if (round?.step === "over" || session.phase === "between_rounds") status = "roundOver";
     else status = round?.turn === session.viewer_seat ? "yourTurn" : "opponentTurn";
   }
 
   const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
-  const result = session?.result ?? round?.result;
-  const outcome = result?.outcome === "draw" ? "draw" :
-    result?.winner_seat === session?.viewer_seat ? "win" : "loss";
 
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-6">
@@ -51,14 +51,21 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
       {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
         <WaitingRoom code={session.code} />
       )}
-      {result && <p>{t(outcome)}</p>}
+      {session && round && (
+        <>
+          <SessionScore session={session} />
+          <RoundResult session={session} canAdvance={canAdvance} pending={!!sending} onAdvance={advance} />
+        </>
+      )}
       {error != null && (
         <div className="space-y-2">
-          <p role="alert" className="text-destructive">{errorMessage(errorCode)}</p>
+          <p role="alert" className="text-destructive">
+            {errorCode === "conflict" ? t("actionConflict") : errorMessage(errorCode)}
+          </p>
           {errorCode === "unauthenticated" ? (
             <Link href="/login" className="underline">{t("signIn")}</Link>
           ) : (
-            <Button type="button" variant="outline" disabled={sending} onClick={refresh}>{t("refresh")}</Button>
+            <Button type="button" variant="outline" disabled={!!sending} onClick={refresh}>{t("refresh")}</Button>
           )}
         </div>
       )}
