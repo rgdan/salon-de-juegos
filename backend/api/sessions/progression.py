@@ -1,0 +1,26 @@
+"""Cierre de la ronda dentro de la transacción de la jugada final."""
+
+from typing import Any
+
+from django.utils import timezone
+
+from ..models import GameRound, GameSession, RoundStatus, SessionPhase, SessionStatus
+from ..profiles.service import credit_points
+
+
+def finish_round(session: GameSession, round_: GameRound, result: dict[str, Any]) -> None:
+    round_.status = RoundStatus.FINISHED
+    round_.result = result
+    round_.finished_at = timezone.now()
+    round_.save(update_fields=["state", "status", "result", "finished_at"])
+
+    points = {entry["seat"]: entry["points"] for entry in result["points"]}
+    # Dos sesiones pueden compartir jugadores en asientos invertidos.
+    for player in sorted(session.participants.all(), key=lambda p: p.user_sub):
+        credit_points(player.user_sub, points[player.seat])
+
+    if round_.index + 1 < len(session.plan):
+        session.phase = SessionPhase.BETWEEN_ROUNDS
+    else:
+        session.status = SessionStatus.FINISHED
+        session.phase = None

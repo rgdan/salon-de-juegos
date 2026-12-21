@@ -1,4 +1,4 @@
-"""Servicio de sesiones respaldado por Postgres. El avance de ronda queda para SDJ-17."""
+"""Servicio de sesiones respaldado por Postgres."""
 
 from __future__ import annotations
 

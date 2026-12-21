@@ -1,7 +1,15 @@
 from typing import Any
 
+from django.db.models import F
+
 from ..errors import ApiError, ErrorCode
 from ..models import PlayerProfile
+
+
+def credit_points(user_sub: str, points: int) -> None:
+    PlayerProfile.objects.get_or_create(user_sub=user_sub)
+    if points:
+        PlayerProfile.objects.filter(user_sub=user_sub).update(points=F("points") + points)
 
 
 def _profile_data(profile: PlayerProfile) -> dict[str, Any]:

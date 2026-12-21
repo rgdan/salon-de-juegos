@@ -1,4 +1,4 @@
-"""Ciclo de vida de la sesion: suspender, reanudar y cancelar (SDJ-16).
+"""Ciclo de vida de la sesion: suspender, reanudar, cancelar y avanzar.
 
 Cada funcion recibe el `Access` que entrega `locked_session`, asi que la sesion
 ya esta bloqueada y la revision ya fue comprobada. Aqui solo se decide la
@@ -19,7 +19,8 @@ from __future__ import annotations
 from django.utils import timezone
 
 from ..errors import ApiError, ErrorCode
-from ..models import GameRound, RoundStatus, SessionStatus
+from ..models import GameRound, RoundStatus, SessionPhase, SessionStatus
+from .rounds import start_round
 from .transactions import Access
 
 TERMINAL = (SessionStatus.CANCELLED, SessionStatus.FINISHED)
@@ -56,4 +57,21 @@ def cancel(access: Access) -> None:
     session.phase = None  # sesion terminal: sin fase
 
 
-ACTIONS = {"suspend": suspend, "resume": resume, "cancel": cancel}
+def advance(access: Access) -> None:
+    session = access.session
+    if access.seat != HOST_SEAT:
+        raise ApiError(ErrorCode.FORBIDDEN, "Only the host can advance.")
+    if session.status != SessionStatus.ACTIVE:
+        raise ApiError(ErrorCode.SESSION_NOT_ACTIVE, "Only an active session can advance.")
+    following = session.round_index + 1
+    if session.phase != SessionPhase.BETWEEN_ROUNDS or following >= len(session.plan):
+        raise ApiError(ErrorCode.CONFLICT, "No next round is pending.")
+    if not session.rounds.filter(index=session.round_index, status=RoundStatus.FINISHED).exists():
+        raise ApiError(ErrorCode.CONFLICT, "The current round is not finished.")
+
+    start_round(session, following)
+    session.round_index = following
+    session.phase = SessionPhase.PLAYING
+
+
+ACTIONS = {"suspend": suspend, "resume": resume, "cancel": cancel, "advance": advance}
