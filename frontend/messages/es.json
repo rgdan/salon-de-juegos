@@ -125,6 +125,25 @@
     "circle": "Círculo",
     "diamond": "Rombo",
     "columnFull": "Columna {column} llena",
-    "youPlay": "Juegas con {token}"
+    "youPlay": "Juegas con {token}",
+    "memoryCard": "{state}: {color}, {symbol}",
+    "red": "rojo",
+    "blue": "azul",
+    "green": "verde",
+    "amber": "ámbar",
+    "purple": "morado",
+    "teal": "verde azulado",
+    "orange": "naranja",
+    "pink": "rosado",
+    "triangle": "triángulo",
+    "square": "cuadrado",
+    "star": "estrella",
+    "cross": "cruz",
+    "heart": "corazón",
+    "hexagon": "hexágono",
+    "roundScore": "Marcador de la partida",
+    "yourPairs": "Tus pares: {count}",
+    "opponentPairs": "Pares del rival: {count}",
+    "mismatch": "Las cartas no coinciden. El siguiente jugador debe ocultarlas."
   }
 }

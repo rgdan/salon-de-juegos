@@ -51,6 +51,14 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
       {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
         <WaitingRoom code={session.code} />
       )}
+      {round?.score && (
+        <ul className="flex flex-wrap gap-4" aria-label={t("roundScore")}>
+          {round.score.map(({ seat, points }) => (
+            <li key={seat}>{t(seat === session?.viewer_seat ? "yourPairs" : "opponentPairs", { count: points })}</li>
+          ))}
+        </ul>
+      )}
+      {round?.step === "hide_pending" && <p>{t("mismatch")}</p>}
       {result && <p>{t(outcome)}</p>}
       {error != null && (
         <div className="space-y-2">
