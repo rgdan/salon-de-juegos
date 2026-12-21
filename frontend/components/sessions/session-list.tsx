@@ -42,13 +42,17 @@ export function SessionList({ userId }: { userId: string }) {
         <p className="text-sm text-muted-foreground">{t("noSessions")}</p>
       ) : (
         <ul className="divide-y">
-          {data.results.map(({ id, players, status, progress }) => (
+          {data.results.map(({ id, players, status, progress, scores }) => (
             <li key={id}>
               <Link href={`/sessions/${encodeURIComponent(id)}`}
                 className="flex items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-muted">
                 <div className="min-w-0">
                   <p className="truncate font-medium">
-                    {players.map(({ nick, seat }) => nick || t("player", { number: seat + 1 })).join(" · ")}
+                    {players.map(({ nick, seat }) => {
+                      const name = nick || t("player", { number: seat + 1 });
+                      const points = scores.find(score => score.seat === seat)?.points;
+                      return players.length === 2 && points !== undefined ? `${name} (${points})` : name;
+                    }).join(" · ")}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {t(status)} · {t("games", { count: progress.total })}

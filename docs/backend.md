@@ -81,6 +81,7 @@ La migración `0002` activa Row Level Security sin políticas y revoca los permi
 | --- | --- | --- |
 | `suspend` | cualquier participante | activa → suspendida |
 | `resume` | cualquier participante | suspendida → activa |
+| `advance` | solo el anfitrión | activa entre partidas → activa en la siguiente partida |
 | `cancel` | cualquier participante; solo el anfitrión si está en espera | espera, activa o suspendida → cancelada (terminal) |
 
 Suspender y reanudar no tocan la fase, la partida actual ni su estado, por eso al reanudar vuelven exactos el turno, el tablero, el marcador y, en Memoria, una carta revelada o un par pendiente.
@@ -100,7 +101,15 @@ El tablero de cada ronda lo entrega el motor registrado en `backend/api/engines.
 
 Si algo falla, la transacción se revierte y el estado y la revisión anteriores se conservan. Si todo sale bien, se guarda el estado nuevo, sube la revisión y se devuelve la proyección visible para quien jugó. El turno y el fin de partida se leen de `project`, así que ningún motor puede olvidarse de validarlos.
 
-Cuando una jugada termina la partida, queda guardado el estado terminal (`step: "over"`) y la partida deja de aceptar jugadas. Guardar el resultado de la ronda, los puntos y pasar a la fase entre partidas corresponde a SDJ-17.
+### Resultados, experiencia y avance (SDJ-17)
+
+Cuando una jugada lleva al motor a `step: "over"`, `sessions/progression.py` guarda el estado final, el resultado y la fecha de cierre de la ronda. En la misma transacción acredita a cada perfil los puntos de `round.result.points` (3 por victoria, 1 por empate y 0 por derrota). Crea los perfiles que falten y los actualiza en orden de `user_sub` mediante incrementos atómicos. Si falla la operación, se revierte también la jugada.
+
+El marcador de sesión (`scores`) suma únicamente las rondas terminadas. En Memoria, `round.score` cuenta las parejas encontradas. Suspender, reanudar o volver a consultar una sesión conserva los puntos. Cancelar deja fuera la ronda inconclusa y conserva las anteriores. La lectura de tableros antiguos no acredita experiencia.
+
+Si queda otra partida, la sesión sigue activa en `between_rounds`. La proyección incluye el resultado de la ronda y el nombre del próximo juego en `next_game`. El anfitrión envía `{"type":"advance","revision":18}` a `POST /api/v1/sessions/{id}/actions/`, sustituyendo 18 por la revisión actual. Django inicializa la ronda siguiente desde el plan y vuelve a `playing`. Un invitado recibe `403 forbidden` y repetir una revisión ya aplicada devuelve `409 stale_revision`.
+
+La última jugada del plan cierra la sesión automáticamente con `status: "finished"` y `phase: null`. El resultado de la última partida se conserva en `round.result`. El resultado general en `result` depende de los puntos acumulados y puede ser un empate. Cada jugador consulta su experiencia y nivel en `GET /api/v1/me/`.
 
 ### Dónde se registra un motor adicional
 
@@ -134,8 +143,6 @@ Pendiente de coordinación visual: el adaptador de Memoria muestra los nombres d
 - **Turnos:** empieza el asiento 0 (anfitrión) y se alterna. El turno lo valida el servicio de jugadas, igual que para cualquier motor.
 - **Resultado:** gana quien primero junta 4 o más fichas seguidas en horizontal, vertical o cualquiera de las dos diagonales. Si el tablero se llena sin ganador, es empate. La victoria se comprueba antes que el empate, así que una jugada que llena el tablero y alinea cuatro es victoria. El resultado propuesto es 3 puntos por victoria, 1 por empate y 0 por derrota. Al terminar, la proyección trae `step: "over"` y `turn: null`, y no se aceptan más jugadas.
 - **Estilo de fichas** (`config.tokens`, se guarda con la partida): `sun_moon` (asiento 0 sol ámbar, asiento 1 luna índigo) o `circle_diamond` (asiento 0 círculo rojo, asiento 1 rombo morado). Cada ficha lleva color y símbolo para distinguirla sin depender del color.
-
-Guardar el resultado de la ronda y los puntos, y pasar a la siguiente partida, es de SDJ-17.
 
 ## Despliegue
 

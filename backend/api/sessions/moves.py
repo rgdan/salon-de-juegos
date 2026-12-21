@@ -10,10 +10,7 @@ comprueba el resto y se delega la regla del juego en el motor registrado para es
 El estado que recibe el motor sale SIEMPRE de la base de datos, nunca del cliente. Si algo
 falla, la excepcion revierte la transaccion y el estado anterior se conserva.
 
-Fin de partida: cuando una jugada termina la partida, el motor deja el estado terminal
-(`step: "over"`, `turn: null`) y eso es lo que se guarda; la partida ya no acepta mas
-jugadas. Registrar el resultado de la ronda (`GameRound.result`), los puntos, el marcador,
-la fase `between_rounds`, avanzar y cerrar la sesion es de SDJ-17.
+Solo la jugada que alcanza el estado terminal acredita puntos.
 """
 
 from __future__ import annotations
@@ -24,6 +21,7 @@ from typing import Any
 from .. import engines
 from ..errors import ApiError, ErrorCode
 from ..models import GameRound, RoundStatus, SessionPhase, SessionStatus
+from .progression import finish_round
 from .transactions import Access
 
 
@@ -52,4 +50,8 @@ def play(access: Access, action: dict[str, Any]) -> None:
 
     # Las reglas del juego las valida el motor; puede rechazar con `ApiError`.
     round_.state = engine.apply(copy.deepcopy(round_.state), round_.config, access.seat, action)
-    round_.save(update_fields=["state"])
+    updated = engine.project(round_.state, round_.config, access.seat)
+    if updated["step"] == "over":
+        finish_round(session, round_, updated["result"])
+    else:
+        round_.save(update_fields=["state"])

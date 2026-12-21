@@ -39,7 +39,7 @@ function useAccountProfile() {
     }
   }
 
-  return { userId, profile, error: !isValidating && error, retry: () => mutate(key), saving, save };
+  return { userId, profile, isValidating, error: !isValidating && error, retry: () => mutate(key), saving, save };
 }
 
 const ProfileContext = createContext<ReturnType<typeof useAccountProfile> | null>(null);

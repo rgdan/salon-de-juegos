@@ -3,6 +3,7 @@ import { request } from "./client";
 import type { GameAction, Game } from "@/games";
 
 type Seat = 0 | 1;
+type Score = { seat: Seat; points: number };
 
 export type RoundConfig =
   | { game: "memory"; config: { pairs: 6 | 8 } }
@@ -23,7 +24,7 @@ export type SessionSummary = {
   status: "waiting" | "active" | "suspended" | "cancelled" | "finished";
   players: { seat: Seat; nick: string | null }[];
   progress: { index: number; total: number };
-  scores: { seat: Seat; points: number }[];
+  scores: Score[];
   result: Result | null;
 };
 
@@ -31,13 +32,14 @@ export type SessionProjection = SessionSummary & {
   code: string | null;
   phase: "playing" | "between_rounds" | null;
   viewer_seat: Seat;
+  next_game: Game | null;
   round: {
     game: Game;
     config: { pairs?: 6 | 8; tokens?: "sun_moon" | "circle_diamond" };
     step: "play" | "hide_pending" | "over";
     turn: Seat | null;
-    score: { seat: Seat; points: number }[] | null;
-    result: Result | null;
+    score: Score[] | null;
+    result: (Result & { points: Score[] }) | null;
     available_actions: GameAction[];
     board: {
       rows: number;
@@ -66,6 +68,15 @@ export function getSession(id: string, userId: string) {
 
 export function submitMove(id: string, revision: number, action: GameAction, userId: string) {
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
+}
+
+export function advanceSession(id: string, revision: number, userId: string) {
+  return request<SessionProjection>(
+    `/sessions/${encodeURIComponent(id)}/actions/`,
+    { revision, type: "advance" },
+    "POST",
+    userId,
+  );
 }
 
 export type LifecycleAction = "suspend" | "resume" | "cancel";
