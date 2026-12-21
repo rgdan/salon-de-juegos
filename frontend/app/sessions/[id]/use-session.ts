@@ -4,7 +4,13 @@ import { useRef, useState } from "react";
 import useSWR from "swr";
 import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
-import { getSession, submitMove, type SessionProjection } from "@/lib/api/sessions";
+import {
+  getSession,
+  sessionAction,
+  submitMove,
+  type LifecycleAction,
+  type SessionProjection,
+} from "@/lib/api/sessions";
 
 export function useSession(id: string, userId: string) {
   const [sending, setSending] = useState(false);
@@ -42,14 +48,15 @@ export function useSession(id: string, userId: string) {
     await mutate().catch(() => undefined);
   }
 
-  async function play(action: GameAction) {
+  // Envía un cambio sobre la sesión (jugada o ciclo de vida) con la revisión que el jugador vio.
+  async function send(submit: (revision: number) => Promise<SessionProjection>) {
     if (!session || pending.current) return;
 
     pending.current = true;
     setSending(true);
     setMoveError(null);
     try {
-      await mutate(async () => keepNewest(await submitMove(id, session.revision, action, userId)), {
+      await mutate(async () => keepNewest(await submit(session.revision)), {
         revalidate: false,
       });
     } catch (error) {
@@ -63,5 +70,8 @@ export function useSession(id: string, userId: string) {
     }
   }
 
-  return { session, readError, isLoading, sending, moveError, refresh, play };
+  const play = (action: GameAction) => send((revision) => submitMove(id, revision, action, userId));
+  const act = (type: LifecycleAction) => send((revision) => sessionAction(id, revision, type, userId));
+
+  return { session, readError, isLoading, sending, moveError, refresh, play, act };
 }
