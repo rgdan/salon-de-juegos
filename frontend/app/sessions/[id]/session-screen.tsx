@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Board } from "@/components/Board";
+import { SessionControls } from "@/components/sessions/session-controls";
 import { WaitingRoom } from "@/components/sessions/waiting-room";
 import { SessionScore } from "@/components/sessions/session-score";
 import { RoundResult } from "@/components/sessions/round-result";
@@ -25,7 +26,7 @@ export function SessionScreen({ id }: { id: string }) {
 function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
   const errorMessage = useErrorMessage();
-  const { session, readError, isLoading, sending, actionError, refresh, play, advance, canAdvance } =
+  const { session, readError, isLoading, sending, actionError, refresh, play, advance, canAdvance, act } =
     useSession(id, userId);
   const round = session?.round;
   const canPlay = session?.status === "active" && session.phase === "playing" &&
@@ -48,9 +49,11 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
       <h1 className="text-2xl font-bold">{t(round?.game ?? "title")}</h1>
       {status && <p role="status">{t(status)}</p>}
       {token && <p>{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
+      {session && <SessionControls status={session.status} viewerSeat={session.viewer_seat} disabled={!!sending} onAct={act} />}
       {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
         <WaitingRoom code={session.code} />
       )}
+      {round?.step === "hide_pending" && <p>{t("mismatch")}</p>}
       {session && round && (
         <>
           <SessionScore session={session} />

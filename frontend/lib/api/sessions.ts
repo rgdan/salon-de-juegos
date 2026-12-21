@@ -78,3 +78,9 @@ export function advanceSession(id: string, revision: number, userId: string) {
     userId,
   );
 }
+
+export type LifecycleAction = "suspend" | "resume" | "cancel";
+
+export function sessionAction(id: string, revision: number, type: LifecycleAction, userId: string) {
+  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/actions/`, { revision, type }, "POST", userId);
+}
