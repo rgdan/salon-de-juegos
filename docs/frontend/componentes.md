@@ -1,0 +1,13 @@
+# Componentes del frontend
+
+[Volver a frontend](../frontend.md)
+
+| Componente | Archivos y responsabilidad |
+| --- | --- |
+| Control de Acceso | [app/login/](../../frontend/app/login/) inicia sesión con Supabase Auth. [proxy.ts](../../frontend/proxy.ts) y [lib/supabase/](../../frontend/lib/supabase/) manejan las cookies y los clientes de navegador y servidor. |
+| Controlador de Idioma | [lib/language.tsx](../../frontend/lib/language.tsx) elige ES o EN y carga [messages/](../../frontend/messages/). Los invitados guardan su idioma en el navegador y los jugadores autenticados lo guardan en su perfil. |
+| Procesador de Peticiones | [lib/api/client.ts](../../frontend/lib/api/client.ts) agrega la URL base y el token, envía JSON y convierte errores HTTP en códigos. [lib/api/sessions.ts](../../frontend/lib/api/sessions.ts) y [lib/api/profile.ts](../../frontend/lib/api/profile.ts) definen las operaciones y los tipos del contrato. |
+| Sesión Juego | [app/game-room.tsx](../../frontend/app/game-room.tsx) abre el salón. [components/sessions/](../../frontend/components/sessions/) reúne los formularios, la espera, los controles y resultados. [session-screen.tsx](../../frontend/app/sessions/%5Bid%5D/session-screen.tsx) presenta la sesión. |
+| Estado de Juego y Jugada | [use-session.ts](../../frontend/app/sessions/%5Bid%5D/use-session.ts) conserva la proyección confirmada con SWR y envía acciones con su revisión. [games/](../../frontend/games/) adapta esa proyección a la vista de cada juego. |
+| Tablero Juego | [Board.tsx](../../frontend/components/Board.tsx) dibuja filas, columnas, celdas y controles. Recibe las acciones disponibles del adaptador. |
+| Preferencias | [player-profile.tsx](../../frontend/components/player-profile.tsx) edita el nick y muestra experiencia. [lib/player-profile.tsx](../../frontend/lib/player-profile.tsx) comparte el perfil y sus operaciones. |

@@ -70,16 +70,7 @@ export function submitMove(id: string, revision: number, action: GameAction, use
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
 }
 
-export function advanceSession(id: string, revision: number, userId: string) {
-  return request<SessionProjection>(
-    `/sessions/${encodeURIComponent(id)}/actions/`,
-    { revision, type: "advance" },
-    "POST",
-    userId,
-  );
-}
-
-export type LifecycleAction = "suspend" | "resume" | "cancel";
+export type LifecycleAction = "suspend" | "resume" | "cancel" | "advance";
 
 export function sessionAction(id: string, revision: number, type: LifecycleAction, userId: string) {
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/actions/`, { revision, type }, "POST", userId);

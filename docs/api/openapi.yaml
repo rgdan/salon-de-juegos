@@ -361,7 +361,7 @@ components:
       type: string
       description: |
         Código de aplicación estable y localizable. Un código desconocido se muestra con un mensaje genérico.
-        `not_implemented` (`501`) es transitorio: lo devuelve una ruta cuyo servicio todavía no está conectado.
+        `not_implemented` (`501`) indica que el motor solicitado no está registrado.
       enum:
         - bad_request
         - unauthenticated

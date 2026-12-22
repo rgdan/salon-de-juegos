@@ -13,7 +13,8 @@ from rest_framework.response import Response
 
 from . import projections as out
 from . import serializers as inp
-from .services import get_profile_service, get_session_service
+from .profiles.service import DatabaseProfileService
+from .sessions.service import DatabaseSessionService
 
 
 def actor_id(request) -> str:
@@ -37,7 +38,7 @@ def _projection(data, code=status.HTTP_200_OK) -> Response:
 @api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
 def me(request):
-    service = get_profile_service()
+    service = DatabaseProfileService()
     if request.method == "PATCH":
         profile = service.update(actor_id(request), dict(_body(inp.ProfileUpdateSerializer, request)))
     else:
@@ -48,7 +49,7 @@ def me(request):
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def sessions(request):
-    service = get_session_service()
+    service = DatabaseSessionService()
     if request.method == "POST":
         body = _body(inp.CreateSessionSerializer, request)
         return _projection(service.create(actor_id(request), [dict(r) for r in body["rounds"]]), status.HTTP_201_CREATED)
@@ -60,20 +61,20 @@ def sessions(request):
 @permission_classes([IsAuthenticated])
 def join_session(request):
     body = _body(inp.JoinSerializer, request)
-    return _projection(get_session_service().join(actor_id(request), body["code"]))
+    return _projection(DatabaseSessionService().join(actor_id(request), body["code"]))
 
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def session_detail(request, session_id):
-    return _projection(get_session_service().get(actor_id(request), session_id))
+    return _projection(DatabaseSessionService().get(actor_id(request), session_id))
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def session_moves(request, session_id):
     body = _body(inp.MoveSerializer, request)
-    result = get_session_service().move(actor_id(request), session_id, body["revision"], dict(body["action"]))
+    result = DatabaseSessionService().move(actor_id(request), session_id, body["revision"], dict(body["action"]))
     return _projection(result)
 
 
@@ -81,5 +82,5 @@ def session_moves(request, session_id):
 @permission_classes([IsAuthenticated])
 def session_actions(request, session_id):
     body = _body(inp.SessionActionSerializer, request)
-    result = get_session_service().act(actor_id(request), session_id, body["revision"], body["type"])
+    result = DatabaseSessionService().act(actor_id(request), session_id, body["revision"], body["type"])
     return _projection(result)

@@ -30,7 +30,6 @@ from ..models import GameSession
 class Access:
     session: GameSession
     seat: int  # asiento de quien llama (0 anfitrion, 1 invitado)
-    actor: str
 
 
 def _fetch(session_id: str, *, lock: bool) -> GameSession:
@@ -54,16 +53,16 @@ def _seat_of(session: GameSession, actor: str) -> int:
 def read_session(session_id: str, actor: str) -> Access:
     """Lectura sin bloqueo. 404 si no existe, 403 si `actor` no participa."""
     session = _fetch(session_id, lock=False)
-    return Access(session, _seat_of(session, actor), actor)
+    return Access(session, _seat_of(session, actor))
 
 
 @contextmanager
-def locked_session(session_id: str, actor: str, *, revision: int | None = None) -> Generator[Access, None, None]:
+def locked_session(session_id: str, actor: str, *, revision: int) -> Generator[Access, None, None]:
     """Bloquea la sesion, valida acceso y revision, y sube la revision al salir sin error."""
     with transaction.atomic():
         session = _fetch(session_id, lock=True)
-        access = Access(session, _seat_of(session, actor), actor)
-        if revision is not None and session.revision != revision:
+        access = Access(session, _seat_of(session, actor))
+        if session.revision != revision:
             raise ApiError(ErrorCode.STALE_REVISION, "The session changed. Refresh and try again.")
         yield access
         session.revision += 1
