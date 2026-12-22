@@ -8,6 +8,9 @@ Un salón web para dos jugadores. Aloja una sesión, comparte tu código y juega
 | **4 en Línea** | Alinea cuatro fichas en horizontal, vertical o diagonal. |
 
 Ambos juegos usan el mismo tablero con motores de reglas independientes. La interfaz está pensada para español e inglés.
+## Arquitectura
+<img width="1754" height="1240" alt="arquitectura-salon-de-juegos_page-0001" src="https://github.com/user-attachments/assets/42475635-5561-4165-9973-d33b68624d4c" />
+
 
 ## Desarrollo local
 
