@@ -7,7 +7,6 @@ from typing import Any
 from django.db import transaction
 
 from ..models import GameSession
-from ..services import UnavailableSessionService
 from .admission import create_session, join_session
 from .lifecycle import ACTIONS
 from .moves import play
@@ -15,7 +14,7 @@ from .projection import project, summarize
 from .transactions import locked_session, read_session
 
 
-class DatabaseSessionService(UnavailableSessionService):
+class DatabaseSessionService:
     @transaction.atomic
     def create(self, actor: str, rounds: list[dict[str, Any]]) -> dict[str, Any]:
         return project(create_session(actor, rounds))
@@ -36,11 +35,8 @@ class DatabaseSessionService(UnavailableSessionService):
         return project(read_session(session_id, actor))
 
     def act(self, actor: str, session_id: str, revision: int, kind: str) -> dict[str, Any]:
-        transition = ACTIONS.get(kind)
-        if transition is None:
-            return super().act(actor, session_id, revision, kind)
         with locked_session(session_id, actor, revision=revision) as access:
-            transition(access)
+            ACTIONS[kind](access)
         # Fuera del bloqueo: la sesion ya trae la revision nueva y los datos confirmados.
         return project(access)
 

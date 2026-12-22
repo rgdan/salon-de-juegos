@@ -63,7 +63,7 @@ El contrato v1 vive en [`docs/api/openapi.yaml`](api/openapi.yaml) y se escribe 
 | `POST /sessions/{id}/moves/` | Enviar una jugada con la `revision` vista |
 | `POST /sessions/{id}/actions/` | Suspender, reanudar, cancelar o avanzar |
 
-Las vistas solo enrutan y transforman HTTP. Las decisiones de aplicación y de juego pasan por los servicios de `backend/api/services.py`, que se eligen con `API_PROFILE_SERVICE` y `API_SESSION_SERVICE` en `settings.py`. Mientras una historia no conecte el suyo, la ruta responde `501 not_implemented`.
+Las vistas validan las peticiones y formatean las respuestas. La lógica de aplicación vive en `backend/api/profiles/service.py` y `backend/api/sessions/service.py`.
 
 ## Sesiones y ciclo de vida
 
