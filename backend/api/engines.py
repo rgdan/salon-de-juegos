@@ -70,12 +70,6 @@ def register(game: str, version: str, engine: Engine, *, current: bool = True) -
         _CURRENT[game] = version
 
 
-def unregister(game: str, version: str) -> None:
-    _REGISTRY.pop((game, version), None)
-    if _CURRENT.get(game) == version:
-        del _CURRENT[game]
-
-
 def current_version(game: str) -> str:
     """Version con la que se inician las partidas nuevas de `game`."""
     try:
