@@ -9,7 +9,7 @@ type Props = {
   status: SessionProjection["status"];
   viewerSeat: SessionProjection["viewer_seat"];
   disabled: boolean;
-  onAct: (type: LifecycleAction) => void;
+  onAct: (type: Exclude<LifecycleAction, "advance">) => void;
 };
 
 // Botones de sesión según su estado. Las reglas finales las valida el backend; aquí solo se

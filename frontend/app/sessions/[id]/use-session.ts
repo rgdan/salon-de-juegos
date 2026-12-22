@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
-import { advanceSession, getSession, sessionAction, submitMove, type LifecycleAction, type SessionProjection } from "@/lib/api/sessions";
+import { getSession, sessionAction, submitMove, type LifecycleAction, type SessionProjection } from "@/lib/api/sessions";
 import { usePlayerProfile } from "@/lib/player-profile";
 
 export function useSession(id: string, userId: string) {
@@ -59,7 +59,7 @@ export function useSession(id: string, userId: string) {
     await mutate().catch(() => undefined);
   }
 
-  async function send(action: GameAction | "advance" | LifecycleAction) {
+  async function send(action: GameAction | LifecycleAction) {
     if (!session || pending.current) return;
     if (action === "advance" && !canAdvance) return;
 
@@ -70,9 +70,7 @@ export function useSession(id: string, userId: string) {
       await mutate(async () => {
         const next = typeof action !== "string"
           ? await submitMove(id, session.revision, action, userId)
-          : action === "advance"
-            ? await advanceSession(id, session.revision, userId)
-            : await sessionAction(id, session.revision, action, userId);
+          : await sessionAction(id, session.revision, action, userId);
         return keepNewest(next);
       }, { revalidate: false });
     } catch (error) {
