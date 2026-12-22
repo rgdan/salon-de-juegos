@@ -27,7 +27,7 @@ def create_session(actor: str, rounds: list[dict[str, Any]]) -> Access:
         )
         if created:
             session.participants.create(user_sub=actor, seat=HOST_SEAT)
-            return Access(session, HOST_SEAT, actor)
+            return Access(session, HOST_SEAT)
     raise ApiError(ErrorCode.CONFLICT, "Could not allocate a session code. Try again.")
 
 
@@ -40,7 +40,7 @@ def join_session(actor: str, code: str) -> Access:
     # Consultar los asientos después de bloquear la misma fila que usa locked_session.
     seats = dict(session.participants.values_list("user_sub", "seat"))
     if actor in seats:
-        return Access(session, seats[actor], actor)
+        return Access(session, seats[actor])
     if session.status in (SessionStatus.WAITING, SessionStatus.ACTIVE) and len(seats) >= 2:
         raise ApiError(ErrorCode.ROOM_FULL, "The session already has two players.")
     if session.status != SessionStatus.WAITING:
@@ -52,4 +52,4 @@ def join_session(actor: str, code: str) -> Access:
     start_round(session, 0)
     session.revision += 1
     session.save(update_fields=["status", "phase", "revision", "updated_at"])
-    return Access(session, GUEST_SEAT, actor)
+    return Access(session, GUEST_SEAT)
