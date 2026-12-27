@@ -47,7 +47,13 @@
     "add": "Add game",
     "cancel": "Cancel",
     "create": "Create session",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "twoPlayers": "Two players",
+    "headline": "Game night.",
+    "intro": "Invite a friend and choose what to play.",
+    "hostTitle": "Host a session",
+    "hostIntro": "Build a lineup of games and share your invitation code.",
+    "joinTitle": "Join a session"
   },
   "Errors": {
     "invalid_code": "No session matches that code.",

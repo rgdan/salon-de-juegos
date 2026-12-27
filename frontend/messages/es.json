@@ -47,7 +47,13 @@
     "add": "Añadir partida",
     "cancel": "Cancelar",
     "create": "Crear sesión",
-    "creating": "Creando…"
+    "creating": "Creando…",
+    "twoPlayers": "Dos jugadores",
+    "headline": "Noche de juegos.",
+    "intro": "Invita a alguien y elige qué jugar.",
+    "hostTitle": "Crear sesión",
+    "hostIntro": "Elige los juegos y comparte el código de ingreso.",
+    "joinTitle": "Unirse a una sesión"
   },
   "Errors": {
     "invalid_code": "No hay una sesión con ese código.",
