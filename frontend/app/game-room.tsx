@@ -1,24 +1,23 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { PlayerProfile } from "@/components/player-profile";
 import { SessionList } from "@/components/sessions/session-list";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { CreateSessionForm } from "@/components/sessions/create-session-form";
 import { JoinSessionForm } from "@/components/sessions/join-session-form";
 import { useSessionAdmission } from "@/components/sessions/use-session-admission";
 
-export function GameRoom({ children }: { children: ReactNode }) {
+export function GameRoom() {
   const { userId } = usePlayerProfile();
   const t = useTranslations("Session");
   if (userId === undefined) return <main role="status">{t("loadingList")}</main>;
   if (!userId) return <main><a className="underline" href="/login">{t("signIn")}</a></main>;
-  return <PlayerRoom key={userId} userId={userId}>{children}</PlayerRoom>;
+  return <PlayerRoom key={userId} userId={userId} />;
 }
 
-function PlayerRoom({ userId, children }: { userId: string; children: ReactNode }) {
+function PlayerRoom({ userId }: { userId: string }) {
   const t = useTranslations("Common");
   const [hosting, setHosting] = useState(false);
   const admission = useSessionAdmission(() => setHosting(false));
@@ -31,7 +30,6 @@ function PlayerRoom({ userId, children }: { userId: string; children: ReactNode 
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4 sm:p-8">
       <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <PlayerProfile />
       {hosting ? (
         <CreateSessionForm admission={admission} onCancel={toggleHosting} />
       ) : (
@@ -43,7 +41,6 @@ function PlayerRoom({ userId, children }: { userId: string; children: ReactNode 
         </section>
       )}
       <SessionList userId={userId} />
-      {children}
     </main>
   );
 }

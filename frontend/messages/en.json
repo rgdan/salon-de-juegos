@@ -21,10 +21,14 @@
     "loading": "Loading profile…",
     "loadError": "Couldn’t load your profile.",
     "invalidNick": "Enter a nickname that isn’t empty or just spaces.",
-    "save": "Save nickname",
+    "save": "Save profile",
     "saving": "Saving…",
-    "saved": "Nickname saved.",
-    "saveError": "Couldn’t save your nickname. Please try again."
+    "saved": "Profile saved.",
+    "saveError": "Could not save your profile. Please try again.",
+    "close": "Close",
+    "retry": "Retry",
+    "levelRanges": "Level ranges",
+    "ranges": "Beginner: 0–9 points · Intermediate: 10–24 · Advanced: 25+"
   },
   "Lobby": {
     "code": "Join code",

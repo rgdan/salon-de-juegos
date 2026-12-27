@@ -21,10 +21,14 @@
     "loading": "Cargando perfil…",
     "loadError": "No se pudo cargar tu perfil.",
     "invalidNick": "Escribí un nick que no esté vacío ni contenga solo espacios.",
-    "save": "Guardar nick",
+    "save": "Guardar perfil",
     "saving": "Guardando…",
-    "saved": "Nick guardado.",
-    "saveError": "No se pudo guardar tu nick. Volvé a intentarlo."
+    "saved": "Perfil guardado.",
+    "saveError": "No se pudo guardar el perfil. Inténtalo de nuevo.",
+    "close": "Cerrar",
+    "retry": "Volver a cargar",
+    "levelRanges": "Rangos de nivel",
+    "ranges": "Principiante: 0–9 puntos · Intermedio: 10–24 · Avanzado: 25 o más"
   },
   "Lobby": {
     "code": "Código de ingreso",

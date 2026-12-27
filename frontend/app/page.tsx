@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { SignOutButton } from "@/components/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 import { GameRoom } from "./game-room";
 
@@ -11,11 +10,7 @@ async function ProtectedGameRoom() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  return (
-    <GameRoom>
-      <SignOutButton />
-    </GameRoom>
-  );
+  return <GameRoom />;
 }
 
 export default function Home() {

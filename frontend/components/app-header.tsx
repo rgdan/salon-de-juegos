@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { LanguageSelector } from "./LanguageSelector";
+import { PlayerProfile } from "./player-profile";
 
 export function AppHeader() {
   const t = useTranslations("Common");
@@ -17,7 +18,7 @@ export function AppHeader() {
         </span>
         <span>SALÓN DE<br/>JUEGOS</span>
       </Link>
-      {userId !== undefined && <LanguageSelector />}
+      {userId ? <PlayerProfile key={userId} /> : userId === null ? <LanguageSelector /> : null}
     </header>
   );
 }
