@@ -80,7 +80,10 @@
     "failure": "We couldn’t complete your request. Please try again.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
-    "signOutError": "We couldn’t sign you out. Please try again."
+    "signOutError": "We couldn’t sign you out. Please try again.",
+    "poster": "Make your move.",
+    "games": "COLOR MEMORY / CONNECT 4",
+    "intro": "Sign in to create sessions, play and keep your points."
   },
   "Session": {
     "position": "Game {current} of {total}",

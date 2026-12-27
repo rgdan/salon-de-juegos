@@ -80,7 +80,10 @@
     "failure": "No pudimos completar la solicitud. Vuelve a intentarlo.",
     "signOut": "Cerrar sesión",
     "signingOut": "Cerrando sesión…",
-    "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo."
+    "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo.",
+    "poster": "Haz tu jugada.",
+    "games": "MEMORIA DE COLORES / 4 EN LÍNEA",
+    "intro": "Inicia sesión para crear sesiones, jugar y guardar tus puntos."
   },
   "Session": {
     "position": "Partida {current} de {total}",

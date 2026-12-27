@@ -3,15 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { GameArt } from "@/components/game-art";
 import { authenticate, type AuthMode } from "./auth";
 
 type AuthNotice = Exclude<Awaited<ReturnType<typeof authenticate>>, "success"> | "missingPassword";
 
-const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
+const inputClass = "field";
 
 export function AuthForm() {
   const t = useTranslations("Auth");
-  const common = useTranslations("Common");
   const [mode, setMode] = useState<AuthMode>("login");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AuthNotice | null>(null);
@@ -43,10 +43,17 @@ export function AuthForm() {
   }
 
   return (
-    <>
-      <h1 className="text-3xl font-bold">{common("title")}</h1>
-      <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
-        <h2 className="text-xl font-semibold">{t(mode)}</h2>
+    <div className="grid flex-1 md:grid-cols-[1.1fr_.9fr]">
+      <section className="flex min-h-70 flex-col justify-between gap-5 overflow-hidden bg-primary p-[5%] text-white md:min-h-[75vh] md:p-[9%]">
+        <p className="text-xs font-bold tracking-widest">SALÓN DE JUEGOS</p>
+        <h1 className="max-w-[10ch] text-[clamp(2.8rem,8vw,8rem)] font-black uppercase leading-[.94] tracking-[-.07em]">{t("poster")}</h1>
+        <GameArt className="ml-auto max-w-[170px] md:max-w-[380px]" />
+        <p className="text-xs font-bold tracking-wide">{t("games")}</p>
+      </section>
+      <section className="grid place-items-center px-[5%] py-10 md:px-[8%]">
+        <div className="grid w-full max-w-[410px] gap-5">
+        <h2 className="text-[clamp(2.2rem,4vw,3.5rem)] font-black leading-none tracking-[-.05em]">{t(mode)}</h2>
+        <p className="text-muted-foreground">{t("intro")}</p>
         <form key={mode} method="post" noValidate onSubmit={handleSubmit} aria-busy={loading}>
           <fieldset disabled={loading} className="space-y-4">
             <label className="grid gap-2 text-sm font-medium">
@@ -64,7 +71,7 @@ export function AuthForm() {
                 className={inputClass}
               />
             </label>
-            <Button type="submit" disabled={loading} className="h-10 w-full">
+            <Button type="submit" disabled={loading} className="min-h-11 w-full">
               {loading ? t("loading") : t(mode)}
             </Button>
           </fieldset>
@@ -84,7 +91,8 @@ export function AuthForm() {
         >
           {t(nextMode)}
         </Button>
+        </div>
       </section>
-    </>
+    </div>
   );
 }
