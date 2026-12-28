@@ -1,8 +1,10 @@
 # API y motores
 
-[Volver a backend](../backend.md)
+[Proyecto](../../README.md) · [Backend](../backend.md) · [Componentes](componentes.md)
 
 El [contrato OpenAPI](../api/openapi.yaml) define campos, estados y códigos de error. Los [ejemplos JSON](../api/examples/) muestran solicitudes y respuestas. Las rutas llevan el prefijo `/api/v1/` y requieren `Authorization: Bearer <token>`, salvo `health/`.
+
+## Endpoints
 
 | Método y ruta | Uso |
 | --- | --- |
