@@ -17,6 +17,7 @@ import { playerToken } from "@/games/connect4";
 import { useErrorMessage } from "@/lib/language";
 import { useSession } from "./use-session";
 
+// Monta la partida con la identidad confirmada para no compartir datos entre cuentas.
 export function SessionScreen({ id }: { id: string }) {
   const { userId } = usePlayerProfile();
   const t = useTranslations("Session");
@@ -25,6 +26,7 @@ export function SessionScreen({ id }: { id: string }) {
   return <PlayerSession key={userId} id={id} userId={userId} />;
 }
 
+// Presenta el estado confirmado del servidor y delega las jugadas al hook de sesión.
 function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
   const lobby = useTranslations("Lobby");
@@ -34,17 +36,21 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const round = session?.round;
   const canPlay = session?.status === "active" && session.phase === "playing" &&
     round?.turn === session.viewer_seat && round.step !== "over" && !sending;
+  // El servidor define las acciones permitidas; durante un envío se deshabilitan todas.
   const actions = canPlay ? round.available_actions : [];
   const display = round ? gameAdapters[round.game](round.board, actions, t) : null;
 
+  // Prioriza el error de la jugada reciente sobre un fallo de lectura anterior.
   const error = actionError ?? readError;
   const errorCode = error instanceof ApiError ? error.code : "unknown";
+  // Un envío pendiente tiene prioridad sobre el turno y el estado confirmado.
   let status = sending ?? (isLoading ? "loading" : session?.status);
   if (!sending && session?.status === "active") {
     if (round?.step === "over" || session.phase === "between_rounds") status = "roundOver";
     else status = round?.turn === session.viewer_seat ? "yourTurn" : "opponentTurn";
   }
 
+  // La ficha del usuario se muestra solo en cuatro en línea; Memoria usa cartas.
   const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
 
   const config = round?.game === "memory" && round.config.pairs
@@ -61,8 +67,10 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
           <h1 className="page-title max-sm:text-[2.2rem]">{t(round?.game ?? (session?.status === "waiting" ? "waitingRoom" : "title"))}</h1>
           {session && <p className="text-muted-foreground">{t("position", { current: session.progress.index + 1, total: session.progress.total })} · {t(session.status)}</p>}
         </div>
+        {/* Django entrega el código únicamente al anfitrión mientras espera al invitado. */}
         {session?.code && <WaitingRoom code={session.code} />}
       </header>
+      {/* Si falta autenticación, vuelve al acceso; los demás errores admiten una nueva consulta. */}
       {error != null && (
         <div className="mb-4 flex flex-wrap items-center gap-3 border border-destructive bg-card p-4">
           <p role="alert" className="text-destructive">
@@ -89,6 +97,7 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
               <p className="max-w-md text-muted-foreground">{t("invite")}</p>
             </div>
           )}
+          {/* El tablero se monta cuando el servidor entrega una ronda, incluso si está suspendida. */}
           {round && display && (
             <Board<GameAction>
               game={round.game}
@@ -101,6 +110,7 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
           )}
           {token && <p className="text-sm text-muted-foreground">{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
           {round?.step === "hide_pending" && <p role="status">{t("mismatch")}</p>}
+          {/* Algunas acciones, como ocultar un par fallido, no pertenecen a una celda. */}
           {display?.extra.map(({ action, label }) => (
             <Button key={action.type} onClick={() => play(action)}>{label}</Button>
           ))}

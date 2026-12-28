@@ -11,6 +11,7 @@ type Round = NonNullable<SessionProjection["round"]>;
 type BoardProps = ComponentProps<typeof Board<GameAction>>;
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
+// Los adaptadores convierten la vista autorizada del servidor al tablero común, sin decidir las reglas.
 export type GameAdapter = (
   board: Round["board"],
   actions: GameAction[],
