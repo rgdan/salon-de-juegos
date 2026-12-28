@@ -9,10 +9,12 @@ export const metadata: Metadata = {
   description: "Salón de juegos para dos jugadores.",
 };
 
+// El proveedor de perfil permanece montado al navegar para compartir identidad e idioma.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
+        {/* El idioma depende del perfil, por eso el proveedor de perfil envuelve al de traducciones. */}
         <ProfileProvider>
           <LanguageProvider>
             <AppHeader />
