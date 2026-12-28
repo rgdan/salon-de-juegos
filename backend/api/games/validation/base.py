@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 
 class StrictSerializer(serializers.Serializer):
-    """Reject fields that are absent from the request contract."""
+    """DRF ignora campos desconocidos por defecto; el contrato los rechaza."""
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):

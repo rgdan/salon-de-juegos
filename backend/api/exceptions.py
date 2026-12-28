@@ -1,4 +1,4 @@
-"""Procesador de errores: toda falla sale como `{"code": ..., "detail": ...}`."""
+"""Convierte los errores conocidos al contrato HTTP sin cambiar las excepciones inesperadas de DRF."""
 
 from django.http import Http404
 from rest_framework import exceptions as drf
@@ -14,12 +14,12 @@ def _body(code: ErrorCode, detail: str = "", **extra) -> dict:
     return body
 
 
+# Unifica errores de dominio, validación y acceso para que el cliente pueda distinguirlos.
 def api_exception_handler(exc, context):
     if isinstance(exc, ApiError):
         return Response(_body(exc.code, exc.detail), status=exc.status_code)
 
-    # Se decide por tipo de excepcion: DRF degrada 401 a 403 si el autenticador
-    # no define cabecera WWW-Authenticate.
+    # DRF puede convertir un 401 en 403 si falta WWW-Authenticate.
     if isinstance(exc, (drf.NotAuthenticated, drf.AuthenticationFailed)):
         code = ErrorCode.UNAUTHENTICATED
     elif isinstance(exc, drf.PermissionDenied):
@@ -34,7 +34,6 @@ def api_exception_handler(exc, context):
     elif isinstance(exc, (drf.ParseError, drf.MethodNotAllowed, drf.UnsupportedMediaType, drf.NotAcceptable)):
         code = ErrorCode.BAD_REQUEST
     else:
-        # Errores no previstos: se deja a DRF (500 sin tocar si no es APIException).
         return drf_exception_handler(exc, context)
 
     response = drf_exception_handler(exc, context)

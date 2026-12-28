@@ -1,10 +1,4 @@
-"""Procesador de peticiones: enruta y transforma HTTP, nada mas.
-
-Cada vista valida el JSON con un serializer, pide la decision al servicio y
-serializa la proyeccion visible. No decide reglas de aplicacion ni de juego.
-
-    DRF recibe y valida el JSON -> servicio -> proyeccion visible -> JSON
-"""
+"""Las vistas conectan el contrato HTTP con los servicios de perfil y sesión."""
 
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -18,13 +12,11 @@ from .sessions.service import DatabaseSessionService
 
 
 def actor_id(request) -> str:
-    """Identidad verificada de quien llama. Nunca se toma del cuerpo ni de la URL.
-
-    SDJ-8 la entrega como `sub` del JWT de Supabase en `request.user`.
-    """
+    """La identidad sale de la autenticación verificada, nunca del cuerpo ni de la URL."""
     return str(getattr(request.user, "sub", None) or request.user.pk)
 
 
+# Rechaza cuerpos inválidos antes de ejecutar operaciones que puedan modificar datos.
 def _body(serializer_class, request) -> dict:
     serializer = serializer_class(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -37,6 +29,7 @@ def _projection(data, code=status.HTTP_200_OK) -> Response:
 
 @api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
+# El perfil siempre se consulta a partir de la identidad autenticada.
 def me(request):
     service = DatabaseProfileService()
     if request.method == "PATCH":
@@ -48,6 +41,7 @@ def me(request):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+# La creación y el listado comparten la cuenta autenticada como propietario o participante.
 def sessions(request):
     service = DatabaseSessionService()
     if request.method == "POST":
@@ -59,6 +53,7 @@ def sessions(request):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+# El código se usa para localizar la sesión; el servicio comprueba si queda un asiento.
 def join_session(request):
     body = _body(inp.JoinSerializer, request)
     return _projection(DatabaseSessionService().join(actor_id(request), body["code"]))
@@ -66,12 +61,14 @@ def join_session(request):
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
+# Solo un participante puede obtener la proyección de su asiento.
 def session_detail(request, session_id):
     return _projection(DatabaseSessionService().get(actor_id(request), session_id))
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+# La jugada y su revisión se envían juntas al servicio autoritativo.
 def session_moves(request, session_id):
     body = _body(inp.MoveSerializer, request)
     result = DatabaseSessionService().move(actor_id(request), session_id, body["revision"], dict(body["action"]))
@@ -80,6 +77,7 @@ def session_moves(request, session_id):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+# Las transiciones de ciclo de vida se validan en el servicio, según estado y asiento.
 def session_actions(request, session_id):
     body = _body(inp.SessionActionSerializer, request)
     result = DatabaseSessionService().act(actor_id(request), session_id, body["revision"], body["type"])
