@@ -9,15 +9,18 @@ import { ApiError } from "@/lib/api/client";
 import { listSessions } from "@/lib/api/sessions";
 import { useErrorMessage } from "@/lib/language";
 
+// Lista solo las sesiones de la cuenta activa y enlaza cada una por su ID permanente.
 export function SessionList({ userId }: { userId: string }) {
   const t = useTranslations("Session");
   const errorMessage = useErrorMessage();
+  // Separar la clave por usuario evita reutilizar la lista de otra cuenta.
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     ["sessions", userId],
     () => listSessions(userId),
     {
       dedupingInterval: 0,
       shouldRetryOnError: false,
+      // Solo las sesiones abiertas necesitan actualizar el listado periódicamente.
       refreshInterval: (data) => data?.results.some(
         ({ status }) => status === "waiting" || status === "active"
       ) ? 10_000 : 0,
@@ -28,10 +31,11 @@ export function SessionList({ userId }: { userId: string }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title">{t("mine")}</h2>
-        <Button type="button" variant="outline" disabled={isValidating} onClick={() => void mutate()}>
+        <Button type="button" variant="outline" disabled={isValidating} onClick={/* Solicita otra consulta sin cambiar de página. */ () => void mutate()}>
           {t("refresh")}
         </Button>
       </div>
+      {/* Se distingue un error de consulta de una lista vacía válida. */}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(error instanceof ApiError ? error.code : "unknown")}
@@ -49,6 +53,7 @@ export function SessionList({ userId }: { userId: string }) {
                 <div className="min-w-0">
                   <p className="truncate font-medium">
                     {players.map(({ nick, seat }) => {
+                      // El API puede omitir el nick; el asiento sigue identificando al jugador.
                       const name = nick || t("player", { number: seat + 1 });
                       const points = scores.find(score => score.seat === seat)?.points;
                       return players.length === 2 && points !== undefined ? `${name} (${points})` : name;

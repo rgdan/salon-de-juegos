@@ -11,24 +11,29 @@ import { CreateSessionForm } from "@/components/sessions/create-session-form";
 import { JoinSessionForm } from "@/components/sessions/join-session-form";
 import { useSessionAdmission } from "@/components/sessions/use-session-admission";
 
+// Espera la identidad antes de montar los formularios y la lista de sesiones de esa cuenta.
 export function GameRoom() {
   const { userId } = usePlayerProfile();
   const t = useTranslations("Session");
   if (userId === undefined) return <main className="app-container" role="status">{t("loadingList")}</main>;
   if (!userId) return <main className="app-container"><a className="underline" href="/login">{t("signIn")}</a></main>;
+  // Cambiar de cuenta reinicia también el formulario de ingreso y su estado.
   return <PlayerRoom key={userId} userId={userId} />;
 }
 
+// El alojamiento y el ingreso comparten el estado de envío para evitar operaciones simultáneas.
 function PlayerRoom({ userId }: { userId: string }) {
   const t = useTranslations("Lobby");
   const [hosting, setHosting] = useState(false);
   const admission = useSessionAdmission(() => setHosting(false));
 
   function toggleHosting() {
+    // Al alternar entre ingreso y alojamiento, los avisos del formulario anterior ya no aplican.
     admission.clearError();
     setHosting(!hosting);
   }
 
+  // Al configurar una sesión se sustituye el contenido del salón por el plan de rondas.
   if (hosting) return (
     <main className="app-container flex-1">
       <CreateSessionForm admission={admission} onCancel={toggleHosting} />
@@ -50,7 +55,7 @@ function PlayerRoom({ userId }: { userId: string }) {
           <section className="grid gap-4 border border-foreground bg-memory p-5 sm:p-6">
             <h2 className="section-title">{t("hostTitle")}</h2>
             <p className="text-muted-foreground">{t("hostIntro")}</p>
-            <Button className="min-h-11 w-full" disabled={admission.sending} onClick={toggleHosting}>
+            <Button className="min-h-11 w-full" disabled={admission.sending} onClick={/* Abre el formulario de alojamiento sin crear aún una sesión. */ toggleHosting}>
               {t("title")} <ArrowUpRight aria-hidden="true" />
             </Button>
           </section>

@@ -18,6 +18,7 @@ export type Cell = {
 
 type Result = { outcome: "win" | "draw"; winner_seat: Seat | null };
 
+// El listado muestra metadatos y puntuación sin cargar el tablero de cada partida.
 export type SessionSummary = {
   id: string;
   revision: number;
@@ -28,6 +29,7 @@ export type SessionSummary = {
   result: Result | null;
 };
 
+// La vista de una sesión contiene exclusivamente lo visible para el asiento autenticado.
 export type SessionProjection = SessionSummary & {
   code: string | null;
   phase: "playing" | "between_rounds" | null;
@@ -66,6 +68,7 @@ export function getSession(id: string, userId: string) {
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/`, undefined, "GET", userId);
 }
 
+// La revisión identifica el estado que vio el jugador al elegir su acción.
 export function submitMove(id: string, revision: number, action: GameAction, userId: string) {
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
 }
