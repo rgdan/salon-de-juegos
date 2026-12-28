@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salón de Juegos</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="demo-skip" href="#main" data-en="Skip to content" data-es="Ir al contenido">Ir al contenido</a>
+  <header class="top">
+    <button class="brand" data-action="home" aria-label="Salón de Juegos"><span class="brandmark" aria-hidden="true"><i></i><i></i></span><span>SALÓN DE<br>JUEGOS</span></button>
+    <nav aria-label="Navigation">
+      <button data-action="language" aria-label="English">English</button>
+      <button id="profile-trigger" class="profile-trigger" data-action="profile" aria-controls="profile-menu" aria-expanded="false" hidden><span class="person-icon" aria-hidden="true"></span><span data-nick></span><span aria-hidden="true">⌄</span></button>
+    </nav>
+  </header>
+  <main id="main" class="demo-dialog screen-content"></main>
+  <div id="profile-menu" class="demo-dialog profile-menu" role="dialog" aria-labelledby="profile-title" popover></div>
+  <footer><span>SALÓN DE JUEGOS</span><span>Proyecto de Diseño de Software</span></footer>
+</body>
+</html>
