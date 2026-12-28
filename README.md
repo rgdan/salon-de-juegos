@@ -18,7 +18,7 @@ Clona el repositorio y sigue las dos guías. Usa una terminal para cada servicio
 
 | Servicio | Stack | Guía | URL local |
 | --- | --- | --- | --- |
-| Frontend | Next.js, TypeScript, Tailwind CSS y shadcn/ui | [Configurar el frontend](docs/frontend.md) | http://localhost:3000 |
+| Frontend | Next.js, TypeScript, Tailwind CSS | [Configurar el frontend](docs/frontend.md) | http://localhost:3000 |
 | Backend | Django, Django REST Framework y Supabase | [Configurar el backend](docs/backend.md) | http://localhost:8000 |
 
 Supabase gestiona la autenticación y aloja la base de datos PostgreSQL. Conserva las credenciales locales en los archivos de entorno ignorados por Git.

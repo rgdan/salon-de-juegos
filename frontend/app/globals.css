@@ -35,7 +35,7 @@
   .poster-cards { @apply absolute right-[7%] bottom-[5%] grid w-[58%] grid-cols-2 gap-1.5 -rotate-12; }
   .poster-cards span { @apply grid aspect-square place-items-center rounded bg-card text-foreground font-bold text-[clamp(1rem,4vw,3.5rem)] shadow-[3px_6px_#142e72]; }
   .poster-cards span:nth-child(even) { @apply bg-memory; }
-  .poster-tokens { @apply absolute left-0 top-[5%] flex w-1/2 rotate-12; }
+  .poster-tokens { @apply absolute left-0 top-[5%] flex w-1/2 items-start rotate-12; }
   .poster-tokens span { @apply grid aspect-square w-[62%] shrink-0 place-items-center rounded-full bg-token text-foreground text-[clamp(1.2rem,5vw,4rem)] font-bold shadow-[0_8px_#c39790]; }
   .poster-tokens span+span { @apply -ml-[18%] mt-[25%] bg-destructive text-white shadow-[0_8px_#7d2028]; }
 }

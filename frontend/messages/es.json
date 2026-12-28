@@ -199,6 +199,7 @@
     "progress": "Progreso de sesión",
     "waitingPlayer": "Esperando jugador",
     "waitingRoom": "Sala de espera",
-    "waitingHeadline": "La mesa está lista."
+    "waitingHeadline": "La mesa está lista.",
+    "invitePlayer": "Invita a tu oponente"
   }
 }

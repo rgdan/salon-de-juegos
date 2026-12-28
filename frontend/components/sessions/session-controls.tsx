@@ -72,7 +72,7 @@ export function SessionControls({ status, viewerSeat, disabled, onAct }: Props) 
           {t("resume")}
         </Button>
       )}
-      <Button ref={cancelButton} type="button" variant="ghost" disabled={disabled} onClick={() => setConfirming(true)}>
+      <Button ref={cancelButton} type="button" variant="destructive" disabled={disabled} onClick={() => setConfirming(true)}>
         {t("cancelSession")}
       </Button>
     </div>

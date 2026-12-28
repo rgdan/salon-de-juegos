@@ -43,7 +43,7 @@ function PlayerRoom({ userId }: { userId: string }) {
           <h1 className="page-title uppercase">{t("headline")}</h1>
           <p className="mt-3 text-sm sm:text-base">{t("intro")}</p>
         </div>
-        <GameArt className="max-w-[100px] sm:max-w-[230px] lg:max-w-[300px]" />
+        <GameArt className="max-w-[100px] sm:max-w-[230px] lg:max-w-[255px]" />
       </section>
       <div className="app-container grid gap-8 md:grid-cols-2">
         <div className="grid content-start gap-4">

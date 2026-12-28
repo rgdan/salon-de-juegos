@@ -11,8 +11,8 @@ export function SessionScore({ session }: { session: SessionProjection }) {
   const completed = progress.index + (round?.result ? 1 : 0);
 
   return (
-    <section className="grid gap-4 border border-foreground bg-background p-4 sm:p-5">
-      <h2 className="section-title">{t("scoreboard")}</h2>
+    <section className="grid gap-3 border border-foreground bg-background p-3 sm:gap-4 sm:p-5">
+      <h2 className="text-lg font-bold tracking-tight sm:text-3xl">{t("scoreboard")}</h2>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
         {seats.map(seat => {
           const player = session.players.find(p => p.seat === seat);
@@ -42,7 +42,7 @@ export function SessionScore({ session }: { session: SessionProjection }) {
       <div className="flex justify-between gap-2 text-sm font-semibold">
         <span>{t("progress")}</span><span>{progress.index + 1}/{progress.total}</span>
       </div>
-      <div className="flex gap-1" aria-label={t("position", { current: progress.index + 1, total: progress.total })}>
+      <div className="flex gap-1" role="progressbar" aria-label={t("progress")} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={completed}>
         {Array.from({ length: progress.total }, (_, i) => (
           <span key={i} className={`h-1.5 min-w-0 flex-1 rounded-sm ${i < completed ? "bg-primary" : i === progress.index ? "bg-primary/45" : "bg-border"}`} />
         ))}

@@ -52,13 +52,13 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
     : round?.config.tokens && lobby(round.config.tokens);
 
   return (
-    <main className="app-container flex-1">
+    <main className="app-container flex-1 max-sm:py-4">
       <Link href="/" className="inline-flex min-h-10 items-center gap-2 rounded border border-border px-4 text-sm font-semibold hover:bg-muted">
         <ArrowLeft className="size-4" aria-hidden="true" /> {t("back")}
       </Link>
-      <header className="my-7 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 space-y-3">
-          <h1 className="page-title">{t(round?.game ?? (session?.status === "waiting" ? "waitingRoom" : "title"))}</h1>
+      <header className="my-4 flex flex-wrap items-center justify-between gap-4 sm:my-7">
+        <div className="min-w-0 space-y-2">
+          <h1 className="page-title max-sm:text-[2.2rem]">{t(round?.game ?? (session?.status === "waiting" ? "waitingRoom" : "title"))}</h1>
           {session && <p className="text-muted-foreground">{t("position", { current: session.progress.index + 1, total: session.progress.total })} · {t(session.status)}</p>}
         </div>
         {session?.code && <WaitingRoom code={session.code} />}
@@ -75,11 +75,11 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
           )}
         </div>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-6">
         {session && <div className="lg:col-start-2 lg:row-start-1"><SessionScore session={session} /></div>}
         <section className="grid min-w-0 content-start gap-4 border border-foreground bg-muted p-4 sm:p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="section-title">{round ? t(round.game) + (config ? ` · ${config}` : "") : t("title")}</h2>
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{round ? config || t(round.game) : t("invitePlayer")}</h2>
             {status && <span role="status" className="border border-border bg-background px-3 py-1.5 text-sm font-semibold">{t(status)}</span>}
           </div>
           {session?.status === "waiting" && (

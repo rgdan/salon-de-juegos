@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 
 const variants = {
-  default: "bg-primary text-primary-foreground hover:bg-primary/90",
+  default: "border-transparent bg-primary text-primary-foreground hover:bg-primary/90",
   outline: "border-border bg-background text-foreground hover:bg-muted",
-  ghost: "text-foreground hover:bg-muted",
+  ghost: "border-transparent text-foreground hover:bg-muted",
   destructive: "border-destructive text-destructive hover:bg-destructive/10",
 };
 
@@ -22,7 +22,7 @@ export function Button({ variant = "default", size = "default", className = "", 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded border border-transparent text-sm font-semibold transition-transform hover:-translate-y-0.5 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none [&_svg]:size-4 ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded border text-sm font-semibold transition-transform hover:-translate-y-0.5 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none [&_svg]:size-4 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     />
   );
