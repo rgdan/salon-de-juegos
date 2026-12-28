@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function WaitingRoom({ code }: { code: string }) {
   const t = useTranslations("Session");
+  const lobby = useTranslations("Lobby");
   const [feedback, setFeedback] = useState<"copied" | "copyFailed" | null>(null);
 
   async function copy() {
@@ -19,11 +20,13 @@ export function WaitingRoom({ code }: { code: string }) {
   }
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 text-center shadow-sm">
-      <p className="text-sm text-muted-foreground">{t("invite")}</p>
-      <p className="select-all font-mono text-3xl font-bold tracking-widest">{code}</p>
-      <Button type="button" onClick={copy}><Copy />{t("copy")}</Button>
-      <p role="status" className="text-sm">{feedback && t(feedback)}</p>
+    <section className="grid min-w-0 gap-2 border border-border p-3">
+      <p className="text-xs font-semibold">{lobby("code")}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="select-all font-mono text-2xl font-bold tracking-widest">{code}</p>
+        <Button variant="outline" onClick={copy}><Copy />{t("copy")}</Button>
+      </div>
+      <p role="status" className="text-xs empty:hidden">{feedback && t(feedback)}</p>
     </section>
   );
 }

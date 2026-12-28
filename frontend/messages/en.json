@@ -194,6 +194,11 @@
     "roundScore": "Round score",
     "yourPairs": "Your pairs: {count}",
     "opponentPairs": "Opponent pairs: {count}",
-    "mismatch": "The cards do not match. The next player must hide them."
+    "mismatch": "The cards do not match. The next player must hide them.",
+    "scoreboard": "Scoreboard",
+    "progress": "Session progress",
+    "waitingPlayer": "Waiting for player",
+    "waitingRoom": "Waiting room",
+    "waitingHeadline": "The table is ready."
   }
 }

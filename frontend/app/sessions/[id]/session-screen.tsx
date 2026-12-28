@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { GameArt } from "@/components/game-art";
 import { useTranslations } from "next-intl";
 import { Board } from "@/components/Board";
 import { SessionControls } from "@/components/sessions/session-controls";
@@ -18,13 +20,14 @@ import { useSession } from "./use-session";
 export function SessionScreen({ id }: { id: string }) {
   const { userId } = usePlayerProfile();
   const t = useTranslations("Session");
-  if (userId === undefined) return <main role="status">{t("loading")}</main>;
-  if (!userId) return <main><Link href="/login" className="underline">{t("signIn")}</Link></main>;
+  if (userId === undefined) return <main className="app-container" role="status">{t("loading")}</main>;
+  if (!userId) return <main className="app-container"><Link href="/login" className="underline">{t("signIn")}</Link></main>;
   return <PlayerSession key={userId} id={id} userId={userId} />;
 }
 
 function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
+  const lobby = useTranslations("Lobby");
   const errorMessage = useErrorMessage();
   const { session, readError, isLoading, sending, actionError, refresh, play, advance, canAdvance, act } =
     useSession(id, userId);
@@ -44,47 +47,71 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
 
   const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
 
+  const config = round?.game === "memory" && round.config.pairs
+    ? lobby("pairs", { count: round.config.pairs })
+    : round?.config.tokens && lobby(round.config.tokens);
+
   return (
-    <main className="mx-auto w-full max-w-xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold">{t(round?.game ?? "title")}</h1>
-      {status && <p role="status">{t(status)}</p>}
-      {token && <p>{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
-      {session && <SessionControls status={session.status} viewerSeat={session.viewer_seat} disabled={!!sending} onAct={act} />}
-      {session?.status === "waiting" && session.viewer_seat === 0 && session.code && (
-        <WaitingRoom code={session.code} />
-      )}
-      {round?.step === "hide_pending" && <p>{t("mismatch")}</p>}
-      {session && round && (
-        <>
-          <SessionScore session={session} />
-          <RoundResult session={session} canAdvance={canAdvance} pending={!!sending} onAdvance={advance} />
-        </>
-      )}
+    <main className="app-container flex-1">
+      <Link href="/" className="inline-flex min-h-10 items-center gap-2 rounded border border-border px-4 text-sm font-semibold hover:bg-muted">
+        <ArrowLeft className="size-4" aria-hidden="true" /> {t("back")}
+      </Link>
+      <header className="my-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 space-y-3">
+          <h1 className="page-title">{t(round?.game ?? (session?.status === "waiting" ? "waitingRoom" : "title"))}</h1>
+          {session && <p className="text-muted-foreground">{t("position", { current: session.progress.index + 1, total: session.progress.total })} · {t(session.status)}</p>}
+        </div>
+        {session?.code && <WaitingRoom code={session.code} />}
+      </header>
       {error != null && (
-        <div className="space-y-2">
+        <div className="mb-4 flex flex-wrap items-center gap-3 border border-destructive bg-card p-4">
           <p role="alert" className="text-destructive">
             {errorCode === "conflict" ? t("actionConflict") : errorMessage(errorCode)}
           </p>
           {errorCode === "unauthenticated" ? (
             <Link href="/login" className="underline">{t("signIn")}</Link>
           ) : (
-            <Button type="button" variant="outline" disabled={!!sending} onClick={refresh}>{t("refresh")}</Button>
+            <Button variant="outline" disabled={!!sending} onClick={refresh}>{t("refresh")}</Button>
           )}
         </div>
       )}
-      {round && display && (
-        <Board<GameAction>
-          rows={round.board.rows}
-          columns={round.board.columns}
-          cells={display.cells}
-          controls={display.controls}
-          onAction={play}
-        />
-      )}
-      {display?.extra.map(({ action, label }) => (
-        <Button key={action.type} type="button" onClick={() => play(action)}>{label}</Button>
-      ))}
-      <Link className="inline-block text-sm underline" href="/">{t("back")}</Link>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        {session && <div className="lg:col-start-2 lg:row-start-1"><SessionScore session={session} /></div>}
+        <section className="grid min-w-0 content-start gap-4 border border-foreground bg-muted p-4 sm:p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="section-title">{round ? t(round.game) + (config ? ` · ${config}` : "") : t("title")}</h2>
+            {status && <span role="status" className="border border-border bg-background px-3 py-1.5 text-sm font-semibold">{t(status)}</span>}
+          </div>
+          {session?.status === "waiting" && (
+            <div className="grid justify-items-center gap-4 py-8 text-center">
+              <GameArt className="max-w-[220px]" />
+              <h2 className="section-title">{t("waitingHeadline")}</h2>
+              <p className="max-w-md text-muted-foreground">{t("invite")}</p>
+            </div>
+          )}
+          {round && display && (
+            <Board<GameAction>
+              game={round.game}
+              rows={round.board.rows}
+              columns={round.board.columns}
+              cells={display.cells}
+              controls={display.controls}
+              onAction={play}
+            />
+          )}
+          {token && <p className="text-sm text-muted-foreground">{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
+          {round?.step === "hide_pending" && <p role="status">{t("mismatch")}</p>}
+          {display?.extra.map(({ action, label }) => (
+            <Button key={action.type} onClick={() => play(action)}>{label}</Button>
+          ))}
+          {session && round && <RoundResult session={session} canAdvance={canAdvance} pending={!!sending} onAdvance={advance} />}
+        </section>
+        {session && (
+          <aside className="grid gap-3 lg:col-start-2 lg:row-start-2">
+            <SessionControls status={session.status} viewerSeat={session.viewer_seat} disabled={!!sending} onAct={act} />
+          </aside>
+        )}
+      </div>
     </main>
   );
 }

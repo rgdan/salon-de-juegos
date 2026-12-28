@@ -194,6 +194,11 @@
     "roundScore": "Marcador de la partida",
     "yourPairs": "Tus pares: {count}",
     "opponentPairs": "Pares del rival: {count}",
-    "mismatch": "Las cartas no coinciden. El siguiente jugador debe ocultarlas."
+    "mismatch": "Las cartas no coinciden. El siguiente jugador debe ocultarlas.",
+    "scoreboard": "Marcador",
+    "progress": "Progreso de sesión",
+    "waitingPlayer": "Esperando jugador",
+    "waitingRoom": "Sala de espera",
+    "waitingHeadline": "La mesa está lista."
   }
 }

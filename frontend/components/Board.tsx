@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import type { Game } from "@/games";
 
 type BoardCell<Action> = {
   row: number;
@@ -18,6 +19,7 @@ type ColumnControl<Action> = {
 };
 
 type BoardProps<Action> = {
+  game: Game;
   rows: number;
   columns: number;
   cells: BoardCell<Action>[];
@@ -25,25 +27,19 @@ type BoardProps<Action> = {
   onAction: (action: Action) => void;
 };
 
-export function Board<Action>({ rows, columns, cells, controls, onAction }: BoardProps<Action>) {
+export function Board<Action>({ game, rows, columns, cells, controls, onAction }: BoardProps<Action>) {
   const gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   const orderedCells = [...cells].sort((a, b) => a.row - b.row || a.column - b.column);
+  const connect = game === "connect4";
 
   return (
-    <div className="space-y-1 sm:space-y-2">
+    <div className="mx-auto w-full max-w-[530px] space-y-3">
       {controls?.length ? (
         <div className="grid gap-1 sm:gap-2" style={{ gridTemplateColumns }}>
           {[...controls].sort((a, b) => a.column - b.column).map((control) => (
-            <Button
-              key={control.column}
-              type="button"
-              variant="outline"
-              aria-label={control.label}
-              className="h-11 min-w-0 px-0"
-              style={{ gridColumn: control.column + 1, gridRow: 1 }}
-              disabled={!control.enabled}
-              onClick={() => onAction(control.action)}
-            >
+            <Button key={control.column} variant="outline" aria-label={control.label}
+              className="min-h-11 min-w-0 px-0" style={{ gridColumn: control.column + 1, gridRow: 1 }}
+              disabled={!control.enabled} onClick={() => onAction(control.action)}>
               {control.content}
             </Button>
           ))}
@@ -51,42 +47,26 @@ export function Board<Action>({ rows, columns, cells, controls, onAction }: Boar
       ) : null}
 
       <div
-        className="grid gap-1 sm:gap-2"
-        style={{
-          gridTemplateColumns,
-          gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-        }}
+        className={`grid gap-1.5 sm:gap-2 ${connect ? "rounded-lg bg-primary p-2 shadow-[0_6px_#142e72] sm:p-3" : ""}`}
+        style={{ gridTemplateColumns, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
       >
         {orderedCells.map(({ row, column, label, content, color, action }) => {
-          const position = { gridRow: row + 1, gridColumn: column + 1, color };
+          const position = {
+            gridRow: row + 1, gridColumn: column + 1,
+            ...(connect ? { backgroundColor: color, color: color === "#d97706" ? "#18243c" : "white" } : { color }),
+          };
           const key = `${row}:${column}`;
+          const cellClass = connect
+            ? "grid aspect-square place-items-center rounded-full bg-[#193779] text-xl font-bold shadow-inner sm:text-3xl"
+            : `grid aspect-[1.15] place-items-center rounded border text-xl font-bold sm:aspect-[1.3] sm:text-3xl ${color ? "border-border bg-card" : "border-primary bg-primary text-white shadow-[0_3px_#142e72]"}`;
 
-          if (action === undefined) {
-            return (
-              <div
-                key={key}
-                role="img"
-                aria-label={label}
-                className="grid aspect-square place-items-center rounded-lg bg-muted text-lg"
-                style={position}
-              >
-                {content}
-              </div>
-            );
-          }
-
+          if (action === undefined) return (
+            <div key={key} role="img" aria-label={label} className={cellClass} style={position}>{content}</div>
+          );
           return (
-            <Button
-              key={key}
-              type="button"
-              variant="outline"
-              aria-label={label}
-              className="aspect-square h-auto w-full text-lg"
-              style={position}
-              onClick={() => onAction(action)}
-            >
-              {content}
-            </Button>
+            <button key={key} type="button" aria-label={label}
+              className={`${cellClass} min-h-11 transition-transform hover:-translate-y-1 active:scale-[.98] motion-reduce:transform-none`}
+              style={position} onClick={() => onAction(action)}>{content}</button>
           );
         })}
       </div>
