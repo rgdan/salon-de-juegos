@@ -10,4 +10,6 @@
 | Sesión Juego | [app/game-room.tsx](../../frontend/app/game-room.tsx) abre el salón. [components/sessions/](../../frontend/components/sessions/) reúne los formularios, la espera, los controles y resultados. [session-screen.tsx](../../frontend/app/sessions/%5Bid%5D/session-screen.tsx) presenta la sesión. |
 | Estado de Juego y Jugada | [use-session.ts](../../frontend/app/sessions/%5Bid%5D/use-session.ts) conserva la proyección confirmada con SWR y envía acciones con su revisión. [games/](../../frontend/games/) adapta esa proyección a la vista de cada juego. |
 | Tablero Juego | [Board.tsx](../../frontend/components/Board.tsx) dibuja filas, columnas, celdas y controles. Recibe las acciones disponibles del adaptador. |
-| Preferencias | [player-profile.tsx](../../frontend/components/player-profile.tsx) edita el nick y muestra experiencia. [lib/player-profile.tsx](../../frontend/lib/player-profile.tsx) comparte el perfil y sus operaciones. |
+| Preferencias | [player-profile.tsx](../../frontend/components/player-profile.tsx) presenta un menú de perfil en la barra superior, edita el nick y el idioma y muestra los puntos y el nivel. [lib/player-profile.tsx](../../frontend/lib/player-profile.tsx) comparte el perfil y sus operaciones. |
+
+La identidad visual se define en [globals.css](../../frontend/app/globals.css) con los tokens de Tailwind CSS. [Button](../../frontend/components/ui/button.tsx) utiliza el elemento HTML nativo y aplica variantes de estilo reutilizables.

@@ -23,8 +23,8 @@ export function RoundResult({ session, canAdvance, pending, onAdvance }: Props) 
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 shadow-sm" aria-live="polite">
-      <h2 className="font-semibold">{t("roundOutcome", { outcome: outcome(round.result) })}</h2>
+    <section className="space-y-3 border border-border bg-background p-4" aria-live="polite">
+      <h2 className="section-title">{t("roundOutcome", { outcome: outcome(round.result) })}</h2>
       {result && (
         <p className="text-lg font-bold">{t("sessionOutcome", { outcome: outcome(result) })}</p>
       )}

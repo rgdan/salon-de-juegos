@@ -1,91 +1,41 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --color-background: #f7f4ec;
+  --color-foreground: #18243c;
+  --color-card: #fffaf0;
+  --color-primary: #244ca8;
+  --color-primary-foreground: #ffffff;
+  --color-muted: #eaeef6;
+  --color-muted-foreground: #555e70;
+  --color-border: #b9c0ce;
+  --color-input: #b9c0ce;
+  --color-ring: #244ca8;
+  --color-destructive: #b63440;
+  --color-memory: #dbe5fa;
+  --color-connect: #f6dcd6;
+  --color-token: #f9e4b0;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
+  html { @apply font-sans; }
+  body { @apply bg-background text-foreground; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  button:not(:disabled) { @apply cursor-pointer; }
+}
+
+@layer components {
+  .app-container { @apply mx-auto w-full max-w-[1450px] px-[4%] py-7 md:px-[5%] md:py-10; }
+  .page-title { @apply text-[clamp(2.7rem,5.8vw,5.7rem)] leading-[.94] font-black tracking-[-.07em] break-words; }
+  .section-title { @apply text-2xl font-bold tracking-[-.04em] sm:text-[2rem] leading-[1.1]; }
+  .field { @apply min-h-11 w-full min-w-0 rounded border border-input bg-background px-3 py-2 text-base; }
+  .poster-art { @apply relative aspect-[1.2] w-full max-w-[380px] shrink-0; }
+  .poster-cards { @apply absolute right-[7%] bottom-[5%] grid w-[58%] grid-cols-2 gap-1.5 -rotate-12; }
+  .poster-cards span { @apply grid aspect-square place-items-center rounded bg-card text-foreground font-bold text-[clamp(1rem,4vw,3.5rem)] shadow-[3px_6px_#142e72]; }
+  .poster-cards span:nth-child(even) { @apply bg-memory; }
+  .poster-tokens { @apply absolute left-0 top-[5%] flex w-1/2 items-start rotate-12; }
+  .poster-tokens span { @apply grid aspect-square w-[62%] shrink-0 place-items-center rounded-full bg-token text-foreground text-[clamp(1.2rem,5vw,4rem)] font-bold shadow-[0_8px_#c39790]; }
+  .poster-tokens span+span { @apply -ml-[18%] mt-[25%] bg-destructive text-white shadow-[0_8px_#7d2028]; }
 }

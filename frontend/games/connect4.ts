@@ -23,7 +23,8 @@ export type TokenStyle = keyof typeof STYLES;
 export function playerToken(tokens: string | undefined, seat: number) {
   const style = STYLES[tokens as TokenStyle];
   const symbol = style?.[seat === 0 ? 0 : 1];
-  return symbol ? { symbol, glyph: GLYPHS[symbol] } : null;
+  const color = symbol ? COLORS[({ sun: "amber", moon: "indigo", circle: "red", diamond: "purple" } as const)[symbol]] : undefined;
+  return symbol ? { symbol, glyph: GLYPHS[symbol], color } : null;
 }
 
 export const connect4: GameAdapter = (board, actions, t) => {

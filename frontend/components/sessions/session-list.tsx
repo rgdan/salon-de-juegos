@@ -25,9 +25,9 @@ export function SessionList({ userId }: { userId: string }) {
   );
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+    <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t("mine")}</h2>
+        <h2 className="section-title">{t("mine")}</h2>
         <Button type="button" variant="outline" disabled={isValidating} onClick={() => void mutate()}>
           {t("refresh")}
         </Button>
@@ -39,13 +39,13 @@ export function SessionList({ userId }: { userId: string }) {
       ) : isLoading || !data ? (
         <p role="status">{t("loadingList")}</p>
       ) : data.results.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("noSessions")}</p>
+        <p className="border border-dashed border-border p-7 text-sm text-muted-foreground">{t("noSessions")}</p>
       ) : (
-        <ul className="divide-y">
+        <ul className="grid gap-2">
           {data.results.map(({ id, players, status, progress, scores }) => (
             <li key={id}>
               <Link href={`/sessions/${encodeURIComponent(id)}`}
-                className="flex items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-muted">
+                className="flex items-center justify-between gap-3 border border-border bg-card p-4 transition-transform hover:-translate-y-0.5 hover:bg-muted motion-reduce:transform-none">
                 <div className="min-w-0">
                   <p className="truncate font-medium">
                     {players.map(({ nick, seat }) => {

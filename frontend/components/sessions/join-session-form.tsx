@@ -28,12 +28,12 @@ export function JoinSessionForm({ admission }: { admission: Admission }) {
   }
 
   return (
-    <form onSubmit={join} aria-busy={sending} className="space-y-2 border-t pt-4">
+    <form onSubmit={join} aria-busy={sending} className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="grid min-w-0 flex-1 gap-2 text-sm font-medium">
           {t("code")}
           <input
-            className="h-10 min-w-0 rounded-lg border border-input bg-background px-3 font-mono text-base uppercase tracking-widest focus-visible:outline-2 focus-visible:outline-ring"
+            className="field font-mono uppercase tracking-widest"
             autoComplete="off"
             spellCheck={false}
             placeholder="K7M2Q9"
@@ -48,7 +48,7 @@ export function JoinSessionForm({ admission }: { admission: Admission }) {
             }}
           />
         </label>
-        <Button type="submit" variant="outline" className="h-10" disabled={sending}>
+        <Button type="submit" className="min-h-11" disabled={sending}>
           {sending ? t("joining") : t("join")}
         </Button>
       </div>

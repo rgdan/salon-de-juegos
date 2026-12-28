@@ -21,10 +21,14 @@
     "loading": "Cargando perfil…",
     "loadError": "No se pudo cargar tu perfil.",
     "invalidNick": "Escribí un nick que no esté vacío ni contenga solo espacios.",
-    "save": "Guardar nick",
+    "save": "Guardar perfil",
     "saving": "Guardando…",
-    "saved": "Nick guardado.",
-    "saveError": "No se pudo guardar tu nick. Volvé a intentarlo."
+    "saved": "Perfil guardado.",
+    "saveError": "No se pudo guardar el perfil. Inténtalo de nuevo.",
+    "close": "Cerrar",
+    "retry": "Volver a cargar",
+    "levelRanges": "Rangos de nivel",
+    "ranges": "Principiante: 0–9 puntos · Intermedio: 10–24 · Avanzado: 25 o más"
   },
   "Lobby": {
     "code": "Código de ingreso",
@@ -32,7 +36,7 @@
     "joining": "Ingresando…",
     "codeFormat": "Ingresá 6 letras o números sin espacios internos.",
     "title": "Configurar sesión",
-    "range": "Elegí entre {min} y {max} partidas en el orden que quieras jugar.",
+    "range": "Cada ronda puede tener su propio juego y configuración ({min}–{max} rondas).",
     "round": "Partida {number}",
     "pairs": "{count} pares",
     "sun_moon": "Sol y luna",
@@ -40,10 +44,31 @@
     "up": "Subir partida {number}",
     "down": "Bajar partida {number}",
     "remove": "Quitar partida {number}",
-    "add": "Añadir partida",
+    "add": "Añadir ronda",
     "cancel": "Cancelar",
     "create": "Crear sesión",
-    "creating": "Creando…"
+    "creating": "Creando…",
+    "twoPlayers": "Dos jugadores",
+    "headline": "Noche de juegos.",
+    "intro": "Invita a alguien y elige qué jugar.",
+    "hostTitle": "Crear sesión",
+    "hostIntro": "Elige los juegos y comparte el código de ingreso.",
+    "joinTitle": "Unirse a una sesión",
+    "setupHeadline": "Prepara la mesa.",
+    "setupIntro": "Elige los juegos y el orden en que quieres jugar.",
+    "players": "Jugadores",
+    "computer": "Contra la computadora",
+    "soon": "Próximamente",
+    "lineup": "Orden de juego",
+    "roundCount": "Rondas",
+    "game": "Juego",
+    "pairCount": "Cantidad de pares",
+    "tokenStyle": "Estilo de fichas",
+    "customSize": "Tamaño personalizado",
+    "connectN": "Conecta N · tablero personalizado",
+    "summary": "Resumen de sesión",
+    "rounds": "{count} rondas",
+    "inviteHint": "Recibirás un código para invitar a tu compañero."
   },
   "Errors": {
     "invalid_code": "No hay una sesión con ese código.",
@@ -80,7 +105,10 @@
     "failure": "No pudimos completar la solicitud. Vuelve a intentarlo.",
     "signOut": "Cerrar sesión",
     "signingOut": "Cerrando sesión…",
-    "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo."
+    "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo.",
+    "poster": "Haz tu jugada.",
+    "games": "MEMORIA DE COLORES / 4 EN LÍNEA",
+    "intro": "Inicia sesión para crear sesiones, jugar y guardar tus puntos."
   },
   "Session": {
     "position": "Partida {current} de {total}",
@@ -166,6 +194,12 @@
     "roundScore": "Marcador de la partida",
     "yourPairs": "Tus pares: {count}",
     "opponentPairs": "Pares del rival: {count}",
-    "mismatch": "Las cartas no coinciden. El siguiente jugador debe ocultarlas."
+    "mismatch": "Las cartas no coinciden. El siguiente jugador debe ocultarlas.",
+    "scoreboard": "Marcador",
+    "progress": "Progreso de sesión",
+    "waitingPlayer": "Esperando jugador",
+    "waitingRoom": "Sala de espera",
+    "waitingHeadline": "La mesa está lista.",
+    "invitePlayer": "Invita a tu oponente"
   }
 }

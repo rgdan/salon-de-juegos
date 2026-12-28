@@ -1,46 +1,52 @@
 import { useTranslations } from "next-intl";
 import type { SessionProjection } from "@/lib/api/sessions";
+import { usePlayerProfile } from "@/lib/player-profile";
+import { playerToken } from "@/games/connect4";
 
 export function SessionScore({ session }: { session: SessionProjection }) {
   const t = useTranslations("Session");
-  const lobby = useTranslations("Lobby");
+  const { profile } = usePlayerProfile();
   const { progress, scores, round, viewer_seat } = session;
-  if (!round) return null;
-
-  const option = round.game === "memory" && round.config.pairs
-    ? lobby("pairs", { count: round.config.pairs })
-    : round.config.tokens && lobby(round.config.tokens);
-  const rows = [
-    { label: t("matchedPairs"), values: round.game === "memory" && round.score },
-    { label: t("earned"), values: round.result?.points },
-    { label: t("totalPoints"), values: scores },
-  ];
+  const seats = [viewer_seat, 1 - viewer_seat];
+  const completed = progress.index + (round?.result ? 1 : 0);
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm">
-      <table className="w-full text-sm tabular-nums">
-        <caption className="pb-3 text-left font-semibold">
-          {t("position", { current: progress.index + 1, total: progress.total })}
-          {option && ` · ${option}`}
-        </caption>
-        <thead>
-          <tr>
-            <td />
-            <th scope="col" className="px-2">{t("you")}</th>
-            <th scope="col" className="px-2">{t("opponent")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ label, values }) => values && (
-            <tr key={label} className="border-t last:font-semibold">
-              <th scope="row" className="py-2 text-left font-medium">{label}</th>
-              {[viewer_seat, 1 - viewer_seat].map(seat => (
-                <td key={seat} className="text-center">{values.find(item => item.seat === seat)?.points ?? "—"}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <section className="grid gap-3 border border-foreground bg-background p-3 sm:gap-4 sm:p-5">
+      <h2 className="text-lg font-bold tracking-tight sm:text-3xl">{t("scoreboard")}</h2>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+        {seats.map(seat => {
+          const player = session.players.find(p => p.seat === seat);
+          const own = seat === viewer_seat;
+          const name = (own ? profile?.nick : player?.nick) || (player ? t("player", { number: seat + 1 }) : t("waitingPlayer"));
+          const active = session.status === "active" && session.phase === "playing" && round?.turn === seat;
+          const token = round?.game === "connect4" ? playerToken(round.config.tokens, seat) : null;
+          return (
+            <div key={seat} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border p-2 lg:p-3 ${active ? "border-2 border-primary bg-memory" : "border-border bg-card"}`}>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-full font-bold lg:size-10 ${seat === 0 ? "bg-token text-foreground" : "bg-destructive text-white"}`}
+                style={token?.color ? { backgroundColor: token.color, color: token.color === "#d97706" ? "#18243c" : "white" } : undefined} aria-hidden="true">
+                {token?.glyph ?? seat + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="break-words text-sm font-bold">{name}</p>
+                <p className="text-xs text-muted-foreground">{own ? t("you") : t("opponent")}</p>
+                {round?.game === "memory" && round.score && <p className="text-xs">{t("matchedPairs")}: {round.score.find(s => s.seat === seat)?.points ?? 0}</p>}
+                {round?.result && <p className="text-xs">{t("earned")}: {round.result.points.find(s => s.seat === seat)?.points ?? 0}</p>}
+              </div>
+              <strong className="text-xl tabular-nums lg:text-3xl" aria-label={`${t("totalPoints")}: ${scores.find(s => s.seat === seat)?.points ?? 0}`}>
+                {scores.find(s => s.seat === seat)?.points ?? 0}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex justify-between gap-2 text-sm font-semibold">
+        <span>{t("progress")}</span><span>{progress.index + 1}/{progress.total}</span>
+      </div>
+      <div className="flex gap-1" role="progressbar" aria-label={t("progress")} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={completed}>
+        {Array.from({ length: progress.total }, (_, i) => (
+          <span key={i} className={`h-1.5 min-w-0 flex-1 rounded-sm ${i < completed ? "bg-primary" : i === progress.index ? "bg-primary/45" : "bg-border"}`} />
+        ))}
+      </div>
     </section>
   );
 }

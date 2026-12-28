@@ -21,10 +21,14 @@
     "loading": "Loading profile…",
     "loadError": "Couldn’t load your profile.",
     "invalidNick": "Enter a nickname that isn’t empty or just spaces.",
-    "save": "Save nickname",
+    "save": "Save profile",
     "saving": "Saving…",
-    "saved": "Nickname saved.",
-    "saveError": "Couldn’t save your nickname. Please try again."
+    "saved": "Profile saved.",
+    "saveError": "Could not save your profile. Please try again.",
+    "close": "Close",
+    "retry": "Retry",
+    "levelRanges": "Level ranges",
+    "ranges": "Beginner: 0–9 points · Intermediate: 10–24 · Advanced: 25+"
   },
   "Lobby": {
     "code": "Join code",
@@ -32,7 +36,7 @@
     "joining": "Joining…",
     "codeFormat": "Enter 6 letters or digits without internal spaces.",
     "title": "Configure session",
-    "range": "Choose {min} to {max} games in the order you want to play.",
+    "range": "Each round can have its own game and settings ({min}–{max} rounds).",
     "round": "Game {number}",
     "pairs": "{count} pairs",
     "sun_moon": "Sun and moon",
@@ -40,10 +44,31 @@
     "up": "Move game {number} up",
     "down": "Move game {number} down",
     "remove": "Remove game {number}",
-    "add": "Add game",
+    "add": "Add round",
     "cancel": "Cancel",
     "create": "Create session",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "twoPlayers": "Two players",
+    "headline": "Game night.",
+    "intro": "Invite a friend and choose what to play.",
+    "hostTitle": "Host a session",
+    "hostIntro": "Build a lineup of games and share your invitation code.",
+    "joinTitle": "Join a session",
+    "setupHeadline": "Set the table.",
+    "setupIntro": "Choose the games and the order you want to play.",
+    "players": "Players",
+    "computer": "Against the computer",
+    "soon": "Coming soon",
+    "lineup": "Game lineup",
+    "roundCount": "Rounds",
+    "game": "Game",
+    "pairCount": "Number of pairs",
+    "tokenStyle": "Token style",
+    "customSize": "Custom board size",
+    "connectN": "Connect N · custom board",
+    "summary": "Session summary",
+    "rounds": "{count} rounds",
+    "inviteHint": "You’ll receive a code to invite your friend."
   },
   "Errors": {
     "invalid_code": "No session matches that code.",
@@ -80,7 +105,10 @@
     "failure": "We couldn’t complete your request. Please try again.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
-    "signOutError": "We couldn’t sign you out. Please try again."
+    "signOutError": "We couldn’t sign you out. Please try again.",
+    "poster": "Make your move.",
+    "games": "COLOR MEMORY / CONNECT 4",
+    "intro": "Sign in to create sessions, play and keep your points."
   },
   "Session": {
     "position": "Game {current} of {total}",
@@ -166,6 +194,12 @@
     "roundScore": "Round score",
     "yourPairs": "Your pairs: {count}",
     "opponentPairs": "Opponent pairs: {count}",
-    "mismatch": "The cards do not match. The next player must hide them."
+    "mismatch": "The cards do not match. The next player must hide them.",
+    "scoreboard": "Scoreboard",
+    "progress": "Session progress",
+    "waitingPlayer": "Waiting for player",
+    "waitingRoom": "Waiting room",
+    "waitingHeadline": "The table is ready.",
+    "invitePlayer": "Invite your opponent"
   }
 }

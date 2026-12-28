@@ -24,7 +24,7 @@ export function SignOutButton() {
 
   return (
     <div className="space-y-2">
-      <Button type="button" variant="outline" disabled={loading} onClick={signOut}>
+      <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={signOut}>
         {loading ? t("signingOut") : t("signOut")}
       </Button>
       {status === "error" && (
