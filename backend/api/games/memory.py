@@ -1,4 +1,4 @@
-"""Motor de Memoria por colores (SDJ-18). Las posiciones se guardan por filas."""
+"""Las cartas se guardan por filas; el orden real solo existe en el estado privado del motor."""
 
 from __future__ import annotations
 
@@ -44,12 +44,15 @@ def _result(scores: list[int]) -> dict[str, Any]:
     }
 
 
+# Implementa la búsqueda de pares y decide cuándo cambiar de turno o mantenerlo.
 class MemoryEngine:
+# La cantidad de cartas depende de los pares elegidos, con un orden privado por ronda.
     def start(self, config: dict[str, Any]) -> dict[str, Any]:
         pairs = config.get("pairs")
         if set(config) != {"pairs"} or type(pairs) is not int or pairs not in (6, 8):
             raise _invalid("Memory requires 6 or 8 pairs.")
         cards = list(range(pairs)) * 2
+        # El orden no debe ser predecible para ninguno de los jugadores.
         SystemRandom().shuffle(cards)
         return {
             "cards": cards,
@@ -58,6 +61,7 @@ class MemoryEngine:
             "turn": 0,
         }
 
+# Si hay un par fallido pendiente, primero debe ocultarse; ningún otro movimiento es válido.
     def apply(self, state: dict[str, Any], config: dict[str, Any], seat: int, action: dict[str, Any]) -> dict[str, Any]:
         if state["turn"] is None:
             raise _invalid("This round is over.")
@@ -81,7 +85,7 @@ class MemoryEngine:
 
         first, second = revealed
         if new["cards"][first] != new["cards"][second]:
-            # El siguiente jugador debe ocultar ambas cartas antes de revelar otra.
+            # El rival puede ver el par fallido antes de ocultarlo y hacer su jugada.
             new["turn"] = 1 - seat
             return new
 
@@ -91,6 +95,7 @@ class MemoryEngine:
             new["turn"] = None
         return new
 
+# La proyección oculta las identidades de cartas tapadas y las acciones de otros asientos.
     def project(self, state: dict[str, Any], config: dict[str, Any], viewer_seat: int) -> dict[str, Any]:
         turn = state["turn"]
         step = "over" if turn is None else "hide_pending" if len(state["revealed"]) == 2 else "play"
@@ -116,7 +121,7 @@ class MemoryEngine:
                 "seat": owner,
             })
 
-        # Cada par encontrado ocupa dos posiciones del mismo asiento.
+        # Cada par tiene dos cartas registradas con el mismo asiento.
         scores = [state["matched"].count(s) // 2 for s in (0, 1)]
         return {
             "game": "memory",

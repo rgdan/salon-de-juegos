@@ -1,18 +1,4 @@
-"""Ciclo de vida de la sesion: suspender, reanudar, cancelar y avanzar.
-
-Cada funcion recibe el `Access` que entrega `locked_session`, asi que la sesion
-ya esta bloqueada y la revision ya fue comprobada. Aqui solo se decide la
-transicion; la revision la sube el bloqueo al salir.
-
-    waiting   --cancel (solo anfitrion)--> cancelled
-    active    --suspend--> suspended --resume--> active
-    active | suspended --cancel--> cancelled
-    cancelled y finished son terminales.
-
-Suspender y reanudar NO tocan `phase`, `round_index` ni el estado de la partida:
-por eso, al reanudar, vuelven exactos el turno, el tablero, el marcador, el
-resultado entre rondas y, en Memoria, una carta revelada o un par pendiente.
-"""
+"""Las transiciones se aplican con la sesión bloqueada; suspender conserva fase, turno y estado de ronda."""
 
 from __future__ import annotations
 
@@ -27,6 +13,7 @@ TERMINAL = (SessionStatus.CANCELLED, SessionStatus.FINISHED)
 HOST_SEAT = 0
 
 
+# Conserva el estado de la ronda y la fase para continuar después.
 def suspend(access: Access) -> None:
     session = access.session
     if session.status != SessionStatus.ACTIVE:
@@ -34,6 +21,7 @@ def suspend(access: Access) -> None:
     session.status = SessionStatus.SUSPENDED
 
 
+# Restablece una sesión suspendida sin crear una ronda nueva.
 def resume(access: Access) -> None:
     session = access.session
     if session.status in TERMINAL:
@@ -43,20 +31,22 @@ def resume(access: Access) -> None:
     session.status = SessionStatus.ACTIVE
 
 
+# El cierre es definitivo; conserva puntos previos pero descarta la ronda en curso.
 def cancel(access: Access) -> None:
     session = access.session
     if session.status in TERMINAL:
         raise ApiError(ErrorCode.SESSION_NOT_ACTIVE, "This session is already closed.")
     if session.status == SessionStatus.WAITING and access.seat != HOST_SEAT:
         raise ApiError(ErrorCode.FORBIDDEN, "Only the host can cancel a session that is waiting.")
-    # La partida en curso no puntua: queda cancelada y fuera del calculo del marcador.
+    # Una ronda cancelada no aporta puntos.
     GameRound.objects.filter(session=session, status=RoundStatus.IN_PROGRESS).update(
         status=RoundStatus.CANCELLED, finished_at=timezone.now()
     )
     session.status = SessionStatus.CANCELLED
-    session.phase = None  # sesion terminal: sin fase
+    session.phase = None
 
 
+# El anfitrión inicia la siguiente ronda cuando la actual ya terminó.
 def advance(access: Access) -> None:
     session = access.session
     if access.seat != HOST_SEAT:

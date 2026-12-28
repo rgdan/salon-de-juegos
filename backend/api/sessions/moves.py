@@ -1,17 +1,4 @@
-"""Validar y aplicar una jugada sobre el estado autoritativo (SDJ-13).
-
-    accion + revision -> cargar sesion/estado -> validar actor, fase, turno y revision
-                         -> motor.apply(estado, asiento, accion) -> guardar -> proyectar
-
-`play` se ejecuta dentro de `locked_session`, que ya bloqueo la sesion y comprobo que
-quien juega participa (403) y que la revision que vio es la vigente (409). Aqui se
-comprueba el resto y se delega la regla del juego en el motor registrado para esa partida.
-
-El estado que recibe el motor sale SIEMPRE de la base de datos, nunca del cliente. Si algo
-falla, la excepcion revierte la transaccion y el estado anterior se conserva.
-
-Solo la jugada que alcanza el estado terminal acredita puntos.
-"""
+"""La jugada usa estado de Postgres dentro de locked_session; cualquier rechazo revierte la transacción."""
 
 from __future__ import annotations
 
@@ -25,6 +12,7 @@ from .progression import finish_round
 from .transactions import Access
 
 
+# Aplica una jugada a la ronda activa y acredita puntos al alcanzar el resultado terminal.
 def play(access: Access, action: dict[str, Any]) -> None:
     session = access.session
     if session.status != SessionStatus.ACTIVE:
@@ -40,17 +28,16 @@ def play(access: Access, action: dict[str, Any]) -> None:
 
     engine = engines.get(round_.game, round_.engine_version)
 
-    # Turno y fin de partida se comprueban igual para todos los motores, a partir de lo que
-    # cada uno declara en `project`; ningun motor puede olvidarse de validarlos.
+    # La proyección permite validar turno y fin de ronda igual para todos los motores.
     view = engine.project(round_.state, round_.config, access.seat)
     if view["step"] == "over":
         raise ApiError(ErrorCode.INVALID_MOVE, "This round is over.")
     if view["turn"] != access.seat:
         raise ApiError(ErrorCode.NOT_YOUR_TURN, "It is not your turn.")
 
-    # Las reglas del juego las valida el motor; puede rechazar con `ApiError`.
     round_.state = engine.apply(copy.deepcopy(round_.state), round_.config, access.seat, action)
     updated = engine.project(round_.state, round_.config, access.seat)
+    # Solo la jugada que termina la ronda acredita puntos.
     if updated["step"] == "over":
         finish_round(session, round_, updated["result"])
     else:

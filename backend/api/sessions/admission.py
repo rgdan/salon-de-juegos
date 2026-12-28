@@ -1,4 +1,4 @@
-"""Alojamiento e ingreso por código dentro de la transacción del servicio."""
+"""El servicio llama estas operaciones dentro de una transacción."""
 
 import secrets
 import string
@@ -19,9 +19,10 @@ def _generate_code() -> str:
     return "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
 
 
+# El anfitrión ocupa el asiento cero desde la creación; la primera ronda espera al invitado.
 def create_session(actor: str, rounds: list[dict[str, Any]]) -> Access:
     for _ in range(MAX_CODE_ATTEMPTS):
-        # La unicidad de code resuelve también las colisiones entre inserciones simultáneas.
+        # La restricción única permite reintentar incluso una colisión concurrente.
         session, created = GameSession.objects.get_or_create(
             code=_generate_code(), defaults={"host_sub": actor, "plan": rounds}
         )
@@ -31,14 +32,16 @@ def create_session(actor: str, rounds: list[dict[str, Any]]) -> Access:
     raise ApiError(ErrorCode.CONFLICT, "Could not allocate a session code. Try again.")
 
 
+# El ingreso usa el mismo bloqueo que las mutaciones para coordinar el inicio de la partida.
 def join_session(actor: str, code: str) -> Access:
     try:
         session = GameSession.objects.select_for_update().get(code=code)
     except GameSession.DoesNotExist:
         raise ApiError(ErrorCode.INVALID_CODE, "No session matches that code.") from None
 
-    # Consultar los asientos después de bloquear la misma fila que usa locked_session.
+    # El bloqueo de sesión impide que dos invitados tomen el último asiento.
     seats = dict(session.participants.values_list("user_sub", "seat"))
+    # Repetir un ingreso devuelve la sesión sin crear otro participante.
     if actor in seats:
         return Access(session, seats[actor])
     if session.status in (SessionStatus.WAITING, SessionStatus.ACTIVE) and len(seats) >= 2:
