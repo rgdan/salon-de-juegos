@@ -7,7 +7,11 @@ from typing import Any
 
 from ..errors import ApiError, ErrorCode
 
-ROWS, COLUMNS, TO_WIN = 6, 7, 4
+# El tablero clásico es 6 x 7; el anfitrión puede elegir de 3 a 20 filas y columnas.
+DEFAULT_ROWS, DEFAULT_COLUMNS = 6, 7
+MIN_SIZE, MAX_SIZE = 3, 20
+# La longitud de la cadena sigue fija; su configuración queda para una historia aparte.
+TO_WIN = 4
 
 # Cada asiento conserva su color y símbolo para distinguir fichas sin depender solo del color.
 TOKENS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
@@ -28,14 +32,27 @@ def _invalid(message: str) -> ApiError:
     return ApiError(ErrorCode.INVALID_MOVE, message)
 
 
+def size_error(rows: Any, columns: Any) -> str | None:
+    """Regla única del tamaño: la comparten el validador de la API y el motor."""
+    for value in (rows, columns):
+        if isinstance(value, bool) or not isinstance(value, int) or not MIN_SIZE <= value <= MAX_SIZE:
+            return f"Rows and columns must be integers from {MIN_SIZE} to {MAX_SIZE}."
+    # Con una cadena de cuatro, un tablero de 3 x 3 no admitiría ninguna victoria.
+    if max(rows, columns) < TO_WIN:
+        return f"At least one dimension must be {TO_WIN} or more."
+    return None
+
+
 def _line_length(grid: list[list[int | None]], row: int, column: int, seat: int) -> int:
     """Cuenta en ambos sentidos desde la última ficha; cualquier línea nueva pasa por ella."""
+    # Las medidas salen de la cuadrícula guardada, así que las rondas anteriores conservan su tamaño.
+    rows, columns = len(grid), len(grid[0])
     best = 1
     for d_row, d_col in DIRECTIONS:
         count = 1
         for sign in (1, -1):
             r, c = row + sign * d_row, column + sign * d_col
-            while 0 <= r < ROWS and 0 <= c < COLUMNS and grid[r][c] == seat:
+            while 0 <= r < rows and 0 <= c < columns and grid[r][c] == seat:
                 count += 1
                 r, c = r + sign * d_row, c + sign * d_col
         best = max(best, count)
@@ -48,8 +65,13 @@ class Connect4Engine:
     def start(self, config: dict[str, Any]) -> dict[str, Any]:
         if config.get("tokens") not in TOKENS:
             raise _invalid("Unknown token style.")
+        # Sin medidas en la configuración (rondas anteriores) se usa el tablero clásico.
+        rows = config.get("rows", DEFAULT_ROWS)
+        columns = config.get("columns", DEFAULT_COLUMNS)
+        if message := size_error(rows, columns):
+            raise _invalid(message)
         return {
-            "grid": [[None] * COLUMNS for _ in range(ROWS)],
+            "grid": [[None] * columns for _ in range(rows)],
             "turn": 0,
             "winner": None,
             "over": False,
@@ -60,11 +82,12 @@ class Connect4Engine:
         # La fila la decide el motor, no el cliente.
         if set(action) != {"type", "column"} or action["type"] != "drop":
             raise _invalid("The only action is drop with a column.")
+        rows, columns = len(state["grid"]), len(state["grid"][0])
         column = action["column"]
-        if isinstance(column, bool) or not isinstance(column, int) or not 0 <= column < COLUMNS:
+        if isinstance(column, bool) or not isinstance(column, int) or not 0 <= column < columns:
             raise _invalid("The column does not exist.")
 
-        row = next((r for r in range(ROWS - 1, -1, -1) if state["grid"][r][column] is None), None)
+        row = next((r for r in range(rows - 1, -1, -1) if state["grid"][r][column] is None), None)
         if row is None:
             raise ApiError(ErrorCode.COLUMN_FULL, "The column has no free cells.")
 
@@ -82,9 +105,10 @@ class Connect4Engine:
 # Una columna se habilita únicamente para el jugador que tiene el turno y dispone de espacio.
     def project(self, state: dict[str, Any], config: dict[str, Any], viewer_seat: int) -> dict[str, Any]:
         looks = TOKENS[config["tokens"]]
+        rows, columns = len(state["grid"]), len(state["grid"][0])
         cells = []
-        for row in range(ROWS):
-            for column in range(COLUMNS):
+        for row in range(rows):
+            for column in range(columns):
                 owner = state["grid"][row][column]
                 cells.append(
                     {
@@ -96,9 +120,9 @@ class Connect4Engine:
                     }
                 )
 
-        free = [c for c in range(COLUMNS) if state["grid"][0][c] is None]
+        free = [c for c in range(columns) if state["grid"][0][c] is None]
         can_play = not state["over"] and state["turn"] == viewer_seat
-        controls = [{"type": "drop", "column": c, "enabled": can_play and c in free} for c in range(COLUMNS)]
+        controls = [{"type": "drop", "column": c, "enabled": can_play and c in free} for c in range(columns)]
 
         result = None
         if state["over"]:
@@ -114,7 +138,7 @@ class Connect4Engine:
             "game": "connect4",
             "config": copy.deepcopy(config),
             "step": "over" if state["over"] else "play",
-            "board": {"rows": ROWS, "columns": COLUMNS, "cells": cells, "controls": controls},
+            "board": {"rows": rows, "columns": columns, "cells": cells, "controls": controls},
             "turn": state["turn"],
             "score": None,
             "available_actions": [{"type": "drop", "column": c} for c in free] if can_play else [],
