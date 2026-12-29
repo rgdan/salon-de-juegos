@@ -3,10 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { validatePassword, type PasswordError } from "@/lib/password";
 import { AuthPanel } from "./auth-panel";
 import { authenticate, requestPasswordRecovery, type AuthMode } from "./auth";
 
-type AuthNotice = Exclude<Awaited<ReturnType<typeof authenticate>>, "success"> | Awaited<ReturnType<typeof requestPasswordRecovery>> | "missingPassword";
+type AuthNotice = Exclude<Awaited<ReturnType<typeof authenticate>>, "success"> | Awaited<ReturnType<typeof requestPasswordRecovery>> | "missingPassword" | PasswordError;
 
 const inputClass = "field";
 
@@ -32,6 +33,15 @@ export function AuthForm() {
       setNotice(invalidEmail ? "invalidEmail" : "missingPassword");
       (invalidEmail ? email : password)?.focus();
       return;
+    }
+
+    if (mode === "register") {
+      const error = validatePassword(password!.value, email.value);
+      if (error) {
+        setNotice(error);
+        password?.focus();
+        return;
+      }
     }
 
     // Limpia avisos previos y deshabilita el formulario durante la autenticación.
@@ -75,6 +85,7 @@ export function AuthForm() {
               />
             </label>
           )}
+          {mode === "register" && <p className="text-sm text-muted-foreground">{t("passwordRequirements")}</p>}
           {mode === "login" && (
             <button type="button" className="text-sm font-semibold text-primary underline underline-offset-4" onClick={() => {
               setNotice(null);

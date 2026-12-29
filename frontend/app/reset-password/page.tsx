@@ -7,7 +7,7 @@ async function RecoverySession({ searchParams }: PageProps<"/reset-password">) {
   const { invalid } = await searchParams;
   const { auth } = await createClient();
   const { data: { user } } = await auth.getUser();
-  return <ResetPasswordForm valid={Boolean(user) && invalid !== "1"} />;
+  return <ResetPasswordForm valid={Boolean(user) && invalid !== "1"} email={user?.email ?? ""} />;
 }
 
 export default function ResetPasswordPage(props: PageProps<"/reset-password">) {

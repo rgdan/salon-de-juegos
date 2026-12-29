@@ -123,7 +123,11 @@
     "forgotPassword": "Forgot your password?",
     "recoveryIntro": "Enter your account email to receive a recovery link.",
     "sendRecovery": "Send link",
-    "recoverySent": "If an account exists for that email, you will receive a password recovery link."
+    "recoverySent": "If an account exists for that email, you will receive a password recovery link.",
+    "passwordRequirements": "At least 15 characters, an uppercase letter, a lowercase letter and a symbol. It must differ from your email.",
+    "passwordMatchesEmail": "Your password must differ from your email address.",
+    "passwordTooShort": "Your password must have at least 15 characters.",
+    "passwordCharacters": "Include an uppercase letter, a lowercase letter and a symbol."
   },
   "Session": {
     "position": "Game {current} of {total}",
