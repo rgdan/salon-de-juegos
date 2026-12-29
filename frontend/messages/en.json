@@ -108,7 +108,22 @@
     "signOutError": "We couldn’t sign you out. Please try again.",
     "poster": "Make your move.",
     "games": "COLOR MEMORY / CONNECT 4",
-    "intro": "Sign in to create sessions, play and keep your points."
+    "intro": "Sign in to create sessions, play and keep your points.",
+    "resetTitle": "New password",
+    "resetIntro": "Choose a new password to regain access to your account.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "savePassword": "Save password",
+    "passwordMismatch": "The passwords must match.",
+    "samePassword": "Choose a password different from your previous one.",
+    "recoveryInvalid": "The recovery link is invalid or has expired. Request a new one.",
+    "passwordUpdated": "Your password has been updated.",
+    "continueToRoom": "Enter the game room",
+    "recover": "Recover access",
+    "forgotPassword": "Forgot your password?",
+    "recoveryIntro": "Enter your account email to receive a recovery link.",
+    "sendRecovery": "Send link",
+    "recoverySent": "If an account exists for that email, you will receive a password recovery link."
   },
   "Session": {
     "position": "Game {current} of {total}",

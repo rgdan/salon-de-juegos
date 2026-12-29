@@ -108,7 +108,22 @@
     "signOutError": "No pudimos cerrar la sesión. Vuelve a intentarlo.",
     "poster": "Haz tu jugada.",
     "games": "MEMORIA DE COLORES / 4 EN LÍNEA",
-    "intro": "Inicia sesión para crear sesiones, jugar y guardar tus puntos."
+    "intro": "Inicia sesión para crear sesiones, jugar y guardar tus puntos.",
+    "resetTitle": "Nueva contraseña",
+    "resetIntro": "Elige una contraseña nueva para recuperar el acceso a tu cuenta.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "savePassword": "Guardar contraseña",
+    "passwordMismatch": "Las contraseñas deben coincidir.",
+    "samePassword": "Elige una contraseña diferente a la anterior.",
+    "recoveryInvalid": "El enlace de recuperación no es válido o ha vencido. Solicita uno nuevo.",
+    "passwordUpdated": "Tu contraseña se actualizó correctamente.",
+    "continueToRoom": "Entrar al salón",
+    "recover": "Recuperar acceso",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "recoveryIntro": "Escribe el correo de tu cuenta para recibir un enlace de recuperación.",
+    "sendRecovery": "Enviar enlace",
+    "recoverySent": "Si existe una cuenta con ese correo, recibirás un enlace para recuperar tu contraseña."
   },
   "Session": {
     "position": "Partida {current} de {total}",
