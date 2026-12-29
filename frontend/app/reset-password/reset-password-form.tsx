@@ -2,6 +2,7 @@
 
 import { useState, type SubmitEvent } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { AuthPanel } from "../login/auth-panel";
@@ -11,6 +12,7 @@ type Notice = "missingPassword" | "passwordMismatch" | "weakPassword" | "samePas
 // Supabase valida la contraseña y la sesión; el formulario comprueba que ambas entradas coincidan.
 export function ResetPasswordForm({ valid }: { valid: boolean }) {
   const t = useTranslations("Auth");
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(false);
@@ -53,12 +55,12 @@ export function ResetPasswordForm({ valid }: { valid: boolean }) {
       {saved ? (
         <>
           <p role="status">{t("passwordUpdated")}</p>
-          <Button onClick={() => window.location.assign("/")}>{t("continueToRoom")}</Button>
+          <Button onClick={() => router.push("/")}>{t("continueToRoom")}</Button>
         </>
       ) : !valid || notice === "recoveryInvalid" ? (
         <>
           <p role="alert" className="text-destructive">{t("recoveryInvalid")}</p>
-          <Button onClick={() => window.location.assign("/login")}>{t("login")}</Button>
+          <Button onClick={() => router.push("/login")}>{t("login")}</Button>
         </>
       ) : (
         <>

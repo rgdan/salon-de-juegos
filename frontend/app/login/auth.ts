@@ -32,3 +32,16 @@ export async function authenticate(mode: AuthMode, email: string, password: stri
   }
 }
 
+// Supabase envía el correo y conserva la misma respuesta para cuentas inexistentes.
+export async function requestPasswordRecovery(email: string) {
+  try {
+    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/recovery`,
+    });
+    if (!error || error.code === "user_not_found") return "recoverySent";
+    if (error.status === 429) return "rateLimit";
+    return "failure";
+  } catch {
+    return "failure";
+  }
+}

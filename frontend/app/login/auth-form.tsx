@@ -4,19 +4,19 @@ import { useTranslations } from "next-intl";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthPanel } from "./auth-panel";
-import { authenticate, type AuthMode } from "./auth";
+import { authenticate, requestPasswordRecovery, type AuthMode } from "./auth";
 
-type AuthNotice = Exclude<Awaited<ReturnType<typeof authenticate>>, "success"> | "missingPassword";
+type AuthNotice = Exclude<Awaited<ReturnType<typeof authenticate>>, "success"> | Awaited<ReturnType<typeof requestPasswordRecovery>> | "missingPassword";
 
 const inputClass = "field";
 
-// Un mismo formulario sirve para ingresar o registrarse, con estados de error propios de Supabase.
+// Un mismo formulario sirve para ingresar, registrarse o recuperar el acceso, con estados de error propios de Supabase.
 export function AuthForm() {
   const t = useTranslations("Auth");
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode | "recover">("login");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AuthNotice | null>(null);
-  // El botón secundario alterna entre ingreso y registro usando el mismo formulario.
+  // El botón secundario siempre permite volver al inicio de sesión.
   const nextMode = mode === "login" ? "register" : "login";
 
   // La validación local evita enviar datos incompletos y enfoca el campo que necesita corrección.
@@ -26,18 +26,20 @@ export function AuthForm() {
     // Los campos nativos aportan sus valores y reglas de required y email.
     const form = event.currentTarget;
     const email = form.querySelector<HTMLInputElement>("#email")!;
-    const password = form.querySelector<HTMLInputElement>("#password")!;
-    if (!email.validity.valid || !password.validity.valid) {
+    const password = form.querySelector<HTMLInputElement>("#password");
+    if (!email.validity.valid || (password && !password.validity.valid)) {
       const invalidEmail = !email.validity.valid;
       setNotice(invalidEmail ? "invalidEmail" : "missingPassword");
-      (invalidEmail ? email : password).focus();
+      (invalidEmail ? email : password)?.focus();
       return;
     }
 
     // Limpia avisos previos y deshabilita el formulario durante la autenticación.
     setNotice(null);
     setLoading(true);
-    const result = await authenticate(mode, email.value, password.value);
+    const result = mode === "recover"
+      ? await requestPasswordRecovery(email.value)
+      : await authenticate(mode, email.value, password!.value);
     if (result === "success") {
       // La navegación completa aplica las nuevas cookies antes de cargar el salón.
       window.location.replace("/");
@@ -52,7 +54,7 @@ export function AuthForm() {
   return (
     <AuthPanel>
       <h2 className="text-[clamp(2.2rem,4vw,3.5rem)] font-black leading-none tracking-[-.05em]">{t(mode)}</h2>
-      <p className="text-muted-foreground">{t("intro")}</p>
+      <p className="text-muted-foreground">{t(mode === "recover" ? "recoveryIntro" : "intro")}</p>
       {/* Cambiar la clave del formulario limpia los campos al alternar el modo. */}
       <form key={mode} method="post" noValidate onSubmit={handleSubmit} aria-busy={loading}>
         <fieldset disabled={loading} className="space-y-4">
@@ -60,23 +62,33 @@ export function AuthForm() {
             {t("email")}
             <input id="email" name="email" type="email" autoComplete="email" required className={inputClass} />
           </label>
-          <label className="grid gap-2 text-sm font-medium">
-            {t("password")}
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              required
-              className={inputClass}
-            />
-          </label>
+          {mode !== "recover" && (
+            <label className="grid gap-2 text-sm font-medium">
+              {t("password")}
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+                className={inputClass}
+              />
+            </label>
+          )}
+          {mode === "login" && (
+            <button type="button" className="text-sm font-semibold text-primary underline underline-offset-4" onClick={() => {
+              setNotice(null);
+              setMode("recover");
+            }}>
+              {t("forgotPassword")}
+            </button>
+          )}
           <Button type="submit" disabled={loading} className="min-h-11 w-full">
-            {loading ? t("loading") : t(mode)}
+            {t(loading ? "loading" : mode === "recover" ? "sendRecovery" : mode)}
           </Button>
         </fieldset>
       </form>
-      <p role="status" className={notice === "confirmEmail" ? "text-sm" : "text-sm text-destructive empty:hidden"}>
+      <p role="status" className={notice === "confirmEmail" || notice === "recoverySent" ? "text-sm" : "text-sm text-destructive empty:hidden"}>
         {notice && t(notice)}
       </p>
       <Button

@@ -118,7 +118,12 @@
     "samePassword": "Choose a password different from your previous one.",
     "recoveryInvalid": "The recovery link is invalid or has expired. Request a new one.",
     "passwordUpdated": "Your password has been updated.",
-    "continueToRoom": "Enter the game room"
+    "continueToRoom": "Enter the game room",
+    "recover": "Recover access",
+    "forgotPassword": "Forgot your password?",
+    "recoveryIntro": "Enter your account email to receive a recovery link.",
+    "sendRecovery": "Send link",
+    "recoverySent": "If an account exists for that email, you will receive a password recovery link."
   },
   "Session": {
     "position": "Game {current} of {total}",
