@@ -123,7 +123,11 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "recoveryIntro": "Escribe el correo de tu cuenta para recibir un enlace de recuperación.",
     "sendRecovery": "Enviar enlace",
-    "recoverySent": "Si existe una cuenta con ese correo, recibirás un enlace para recuperar tu contraseña."
+    "recoverySent": "Si existe una cuenta con ese correo, recibirás un enlace para recuperar tu contraseña.",
+    "passwordRequirements": "Mínimo 15 caracteres, una mayúscula, una minúscula y un símbolo. Debe ser distinta de tu correo.",
+    "passwordMatchesEmail": "La contraseña debe ser distinta de tu correo electrónico.",
+    "passwordTooShort": "La contraseña debe tener al menos 15 caracteres.",
+    "passwordCharacters": "Incluye una mayúscula, una minúscula y un símbolo."
   },
   "Session": {
     "position": "Partida {current} de {total}",

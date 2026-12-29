@@ -5,12 +5,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { validatePassword, type PasswordError } from "@/lib/password";
 import { AuthPanel } from "../login/auth-panel";
 
-type Notice = "missingPassword" | "passwordMismatch" | "weakPassword" | "samePassword" | "rateLimit" | "recoveryInvalid" | "failure";
+type Notice = PasswordError | "missingPassword" | "passwordMismatch" | "weakPassword" | "samePassword" | "rateLimit" | "recoveryInvalid" | "failure";
 
 // Supabase valida la contraseña y la sesión; el formulario comprueba que ambas entradas coincidan.
-export function ResetPasswordForm({ valid }: { valid: boolean }) {
+export function ResetPasswordForm({ valid, email }: { valid: boolean; email: string }) {
   const t = useTranslations("Auth");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -23,6 +24,8 @@ export function ResetPasswordForm({ valid }: { valid: boolean }) {
     const values = new FormData(event.currentTarget);
     const password = String(values.get("password") ?? "");
     if (!password) return setNotice("missingPassword");
+    const validationError = validatePassword(password, email);
+    if (validationError) return setNotice(validationError);
     if (password !== values.get("confirmation")) return setNotice("passwordMismatch");
 
     setNotice(null);
@@ -75,6 +78,7 @@ export function ResetPasswordForm({ valid }: { valid: boolean }) {
                 {t("confirmPassword")}
                 <input name="confirmation" type="password" autoComplete="new-password" required className="field" />
               </label>
+              <p className="text-sm text-muted-foreground">{t("passwordRequirements")}</p>
               <Button type="submit" className="min-h-11 w-full">{t(loading ? "loading" : "savePassword")}</Button>
             </fieldset>
           </form>
