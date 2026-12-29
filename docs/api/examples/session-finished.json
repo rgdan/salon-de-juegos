@@ -33,7 +33,9 @@
   "round": {
     "game": "connect4",
     "config": {
-      "tokens": "circle_diamond"
+      "tokens": "circle_diamond",
+      "rows": 6,
+      "columns": 7
     },
     "step": "over",
     "board": {

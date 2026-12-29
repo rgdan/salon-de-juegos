@@ -583,10 +583,26 @@ components:
       type: object
       required: [tokens]
       additionalProperties: false
+      description: |
+        `rows` y `columns` son opcionales. Sin ellos se crea el tablero clásico de 6 × 7, y la ronda
+        guarda las medidas de forma explícita. Mientras la cadena ganadora sea de cuatro fichas, al menos
+        una de las dos medidas debe ser de 4 o más; si no, el servidor responde `400`.
       properties:
         tokens:
           type: string
           enum: [sun_moon, circle_diamond]
+        rows:
+          type: integer
+          minimum: 3
+          maximum: 20
+          default: 6
+          description: Filas del tablero. Debe ser un entero JSON, no texto ni decimal.
+        columns:
+          type: integer
+          minimum: 3
+          maximum: 20
+          default: 7
+          description: Columnas del tablero. Debe ser un entero JSON, no texto ni decimal.
     MemoryRoundConfig:
       type: object
       required: [game, config]
