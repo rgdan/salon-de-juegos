@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export type AuthMode = "login" | "register";
 
+// Normaliza las respuestas de Supabase a claves que el formulario puede traducir.
 export async function authenticate(mode: AuthMode, email: string, password: string) {
   try {
     const { auth } = createClient();
@@ -23,7 +24,7 @@ export async function authenticate(mode: AuthMode, email: string, password: stri
       }
     }
 
-    // Supabase puede solicitar confirmacion antes de crear la sesion.
+    // El registro puede requerir confirmación por correo antes de emitir una sesión.
     if (data.session) return "success";
     return mode === "register" ? "confirmEmail" : "failure";
   } catch {

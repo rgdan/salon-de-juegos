@@ -13,6 +13,7 @@ ISSUED_AT_SKEW_SECONDS = 2
 
 
 @dataclass(frozen=True)
+# Identidad mínima que DRF necesita para aceptar una cuenta de Supabase.
 class SupabaseUser:
     sub: str
     is_authenticated = True
@@ -20,10 +21,11 @@ class SupabaseUser:
 
 @lru_cache(maxsize=1)
 def jwks_client(url: str) -> jwt.PyJWKClient:
-    # PyJWT conserva temporalmente las claves públicas entre solicitudes.
+    # Reutilizar el cliente conserva la caché JWKS entre solicitudes.
     return jwt.PyJWKClient(url, timeout=5)
 
 
+# Valida firma, emisor, audiencia y vigencia antes de confiar en el identificador de usuario.
 def verify_token(token: bytes) -> SupabaseUser:
     header = jwt.get_unverified_header(token)
     kid = header.get("kid")
@@ -39,7 +41,7 @@ def verify_token(token: bytes) -> SupabaseUser:
         audience=settings.SUPABASE_JWT_AUDIENCE,
         options={"require": ["exp", "iss", "aud", "sub"], "verify_iat": False},
     )
-    # Solo la emisión admite desfase. PyJWT sigue validando exp y nbf sin margen.
+    # Solo iat admite dos segundos de desfase; exp y nbf conservan la validación estricta.
     if "iat" in claims:
         issued_at = claims["iat"]
         if type(issued_at) not in (int, float) or not isfinite(issued_at):
@@ -52,6 +54,7 @@ def verify_token(token: bytes) -> SupabaseUser:
     return SupabaseUser(sub)
 
 
+# Adapta el token Bearer de Supabase al mecanismo de autenticación de DRF.
 class SupabaseAuthentication(BaseAuthentication):
     def authenticate(self, request):
         parts = get_authorization_header(request).split()

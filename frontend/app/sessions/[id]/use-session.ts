@@ -7,12 +7,15 @@ import { ApiError } from "@/lib/api/client";
 import { getSession, sessionAction, submitMove, type LifecycleAction, type SessionProjection } from "@/lib/api/sessions";
 import { usePlayerProfile } from "@/lib/player-profile";
 
+// Coordina polling, mutaciones y revisión para que ambas pantallas converjan al estado de Django.
 export function useSession(id: string, userId: string) {
   const [sending, setSending] = useState<"sending" | "advancing" | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
+  // El ref bloquea un segundo clic antes de que React actualice sending.
   const pending = useRef(false);
   const latest = useRef<SessionProjection | undefined>(undefined);
 
+  // Una consulta tardía no debe reemplazar una jugada ya confirmada.
   function keepNewest(incoming: SessionProjection) {
     if (latest.current?.id === incoming.id && latest.current.revision >= incoming.revision) {
       return latest.current;
@@ -25,6 +28,7 @@ export function useSession(id: string, userId: string) {
     ["session", userId, id],
     async () => keepNewest(await getSession(id, userId)),
     {
+      // Las sesiones activas requieren sincronización frecuente; las cerradas ya no cambian.
       refreshInterval: (data) => {
         if (data?.status === "active" || data?.status === "waiting") return 2_000;
         if (data?.status === "suspended") return 10_000;
@@ -40,11 +44,11 @@ export function useSession(id: string, userId: string) {
 
   const { profile, retry: refreshProfile, isValidating, saving } = usePlayerProfile();
   const syncedRounds = useRef<number | null>(profile ? 0 : null);
-  // El invitado puede recibir la siguiente ronda sin haber visto la pausa.
+  // El índice y el resultado permiten detectar rondas terminadas incluso si se omitió la pausa.
   const completed = session && session.progress.index + (session.round?.result ? 1 : 0);
   useEffect(() => {
     if (completed === undefined) return;
-    // Al abrir la página desde cero, el proveedor ya consulta el perfil.
+    // Al entrar directamente, el proveedor ya está cargando la experiencia actual.
     if (syncedRounds.current === null) {
       syncedRounds.current = completed;
       return;
@@ -63,10 +67,12 @@ export function useSession(id: string, userId: string) {
     if (!session || pending.current) return;
     if (action === "advance" && !canAdvance) return;
 
+    // Bloquea acciones nuevas hasta que llegue la respuesta de la revisión enviada.
     pending.current = true;
     setSending(action === "advance" ? "advancing" : "sending");
     setActionError(null);
     try {
+      // SWR recibe la proyección confirmada directamente, sin una actualización optimista.
       await mutate(async () => {
         const next = typeof action !== "string"
           ? await submitMove(id, session.revision, action, userId)
@@ -74,6 +80,7 @@ export function useSession(id: string, userId: string) {
         return keepNewest(next);
       }, { revalidate: false });
     } catch (error) {
+      // Se recupera la revisión vigente sin reenviar una acción que podría dejar de ser válida.
       if (error instanceof ApiError && error.code === "stale_revision") {
         await mutate().catch(() => undefined);
       }
@@ -84,6 +91,7 @@ export function useSession(id: string, userId: string) {
     }
   }
 
+  // El avance está reservado al anfitrión cuando terminó la ronda y hay otra en el plan.
   const canAdvance = session?.status === "active" && session.phase === "between_rounds" &&
     session.viewer_seat === 0 && !!session.next_game && !!session.round?.result;
 

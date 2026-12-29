@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 @api_view(["GET"])
 @authentication_classes([])
+# El endpoint de salud permite comprobar el proceso sin exigir una cuenta de Supabase.
 def health(request):
     return Response({"status": "ok"})
 

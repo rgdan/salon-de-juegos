@@ -1,11 +1,19 @@
 # Flujo del backend
 
-[Volver a backend](../backend.md)
+[Proyecto](../../README.md) · [Backend](../backend.md) · [Componentes](componentes.md)
 
-1. **Autenticación y entrada.** Django REST Framework verifica el token de Supabase, obtiene el `sub` del jugador y valida el JSON. La vista entrega al servicio el actor autenticado y los datos validados.
-2. **Estado y reglas.** Para una jugada, [transactions.py](../../backend/api/sessions/transactions.py) bloquea la fila de la sesión en PostgreSQL y comprueba el asiento y la revisión. [moves.py](../../backend/api/sessions/moves.py) carga la ronda guardada, comprueba el turno e invoca el motor de esa versión con la acción recibida.
-3. **Persistencia.** La transacción guarda el nuevo estado y aumenta la revisión. Si termina una ronda, [progression.py](../../backend/api/sessions/progression.py) guarda su resultado y acredita experiencia en la misma transacción. Un error revierte el cambio.
-4. **Respuesta.** [sessions/projection.py](../../backend/api/sessions/projection.py) arma la vista del participante y los serializadores de salida definen qué campos llegan al navegador. El orden de las cartas de Memoria queda en el estado privado.
+### 1. Autenticación y entrada
+
+Django REST Framework verifica el token de Supabase, obtiene el `sub` del jugador y valida el JSON. La vista entrega al servicio el actor autenticado y los datos validados.
+### 2. Estado y reglas
+
+Para una jugada, [transactions.py](../../backend/api/sessions/transactions.py) bloquea la fila de la sesión en PostgreSQL y comprueba el asiento y la revisión. [moves.py](../../backend/api/sessions/moves.py) carga la ronda guardada, comprueba el turno e invoca el motor de esa versión con la acción recibida.
+### 3. Persistencia
+
+La transacción guarda el nuevo estado y aumenta la revisión. Si termina una ronda, [progression.py](../../backend/api/sessions/progression.py) guarda su resultado y acredita experiencia en la misma transacción. Un error revierte el cambio.
+### 4. Respuesta
+
+[sessions/projection.py](../../backend/api/sessions/projection.py) arma la vista del participante y los serializadores de salida definen qué campos llegan al navegador. El orden de las cartas de Memoria queda en el estado privado.
 
 ## Sesiones y almacenamiento
 

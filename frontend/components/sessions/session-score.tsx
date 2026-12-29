@@ -3,11 +3,14 @@ import type { SessionProjection } from "@/lib/api/sessions";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { playerToken } from "@/games/connect4";
 
+// Combina puntos acumulados, resultado de ronda y cartas encontradas sin confundir sus escalas.
 export function SessionScore({ session }: { session: SessionProjection }) {
   const t = useTranslations("Session");
   const { profile } = usePlayerProfile();
   const { progress, scores, round, viewer_seat } = session;
+  // La primera tarjeta siempre es la del usuario, independientemente de su asiento real.
   const seats = [viewer_seat, 1 - viewer_seat];
+  // Entre rondas el índice sigue apuntando a la ronda que acaba de finalizar.
   const completed = progress.index + (round?.result ? 1 : 0);
 
   return (
@@ -17,7 +20,9 @@ export function SessionScore({ session }: { session: SessionProjection }) {
         {seats.map(seat => {
           const player = session.players.find(p => p.seat === seat);
           const own = seat === viewer_seat;
+          // El perfil propio está disponible localmente; el rival usa la información de sesión.
           const name = (own ? profile?.nick : player?.nick) || (player ? t("player", { number: seat + 1 }) : t("waitingPlayer"));
+          // Solo se resalta al jugador con el turno en una sesión activa.
           const active = session.status === "active" && session.phase === "playing" && round?.turn === seat;
           const token = round?.game === "connect4" ? playerToken(round.config.tokens, seat) : null;
           return (
@@ -29,6 +34,7 @@ export function SessionScore({ session }: { session: SessionProjection }) {
               <div className="min-w-0">
                 <p className="break-words text-sm font-bold">{name}</p>
                 <p className="text-xs text-muted-foreground">{own ? t("you") : t("opponent")}</p>
+                {/* Los pares encontrados no son todavía puntos acumulados de la sesión. */}
                 {round?.game === "memory" && round.score && <p className="text-xs">{t("matchedPairs")}: {round.score.find(s => s.seat === seat)?.points ?? 0}</p>}
                 {round?.result && <p className="text-xs">{t("earned")}: {round.result.points.find(s => s.seat === seat)?.points ?? 0}</p>}
               </div>
@@ -42,6 +48,7 @@ export function SessionScore({ session }: { session: SessionProjection }) {
       <div className="flex justify-between gap-2 text-sm font-semibold">
         <span>{t("progress")}</span><span>{progress.index + 1}/{progress.total}</span>
       </div>
+      {/* Cada tramo representa una ronda del plan, con un valor accesible de rondas terminadas. */}
       <div className="flex gap-1" role="progressbar" aria-label={t("progress")} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={completed}>
         {Array.from({ length: progress.total }, (_, i) => (
           <span key={i} className={`h-1.5 min-w-0 flex-1 rounded-sm ${i < completed ? "bg-primary" : i === progress.index ? "bg-primary/45" : "bg-border"}`} />

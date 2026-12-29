@@ -1,5 +1,3 @@
-"""Servicio de sesiones respaldado por Postgres."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -14,6 +12,7 @@ from .projection import project, summarize
 from .transactions import locked_session, read_session
 
 
+# Agrupa las mutaciones de sesión en transacciones y devuelve únicamente proyecciones visibles.
 class DatabaseSessionService:
     @transaction.atomic
     def create(self, actor: str, rounds: list[dict[str, Any]]) -> dict[str, Any]:
@@ -37,11 +36,11 @@ class DatabaseSessionService:
     def act(self, actor: str, session_id: str, revision: int, kind: str) -> dict[str, Any]:
         with locked_session(session_id, actor, revision=revision) as access:
             ACTIONS[kind](access)
-        # Fuera del bloqueo: la sesion ya trae la revision nueva y los datos confirmados.
+        # La proyección debe incluir la revisión incrementada al salir de la transacción.
         return project(access)
 
     def move(self, actor: str, session_id: str, revision: int, action: dict[str, Any]) -> dict[str, Any]:
         with locked_session(session_id, actor, revision=revision) as access:
             play(access, action)
-        # Fuera del bloqueo: devuelve la proyeccion visible para quien jugo, ya con la revision nueva.
+        # La proyección se construye con la revisión confirmada.
         return project(access)

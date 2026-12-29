@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 
+// El cliente de navegador administra la sesión de Supabase mediante cookies.
 export function createClient() {
     return createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,

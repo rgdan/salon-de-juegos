@@ -37,6 +37,6 @@ class Migration(migrations.Migration):
                 'constraints': [models.CheckConstraint(condition=models.Q(('nick__isnull', True), ('nick__regex', '\\S'), _connector='OR'), name='profile_nick_not_blank'), models.CheckConstraint(condition=models.Q(('language__in', ['es', 'en'])), name='profile_language_valid')],
             },
         ),
-        # Al revertir, CreateModel elimina la tabla junto con sus permisos.
+        # No se restauran permisos públicos; al revertir se elimina la tabla.
         migrations.RunPython(lock_down, migrations.RunPython.noop),
     ]

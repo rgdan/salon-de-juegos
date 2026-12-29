@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/client";
 
+// Conserva el código de aplicación y el estado HTTP para decisiones de reintento.
 export class ApiError extends Error {
   constructor(public readonly code: string, public readonly status: number) {
     super(code);
   }
 }
 
+// Aplica el token de Supabase y la URL base a todas las solicitudes del API.
 export async function request<T>(
   path: string,
   body?: object,
@@ -17,6 +19,7 @@ export async function request<T>(
 
   const { data } = await createClient().auth.getSession();
   const token = data.session?.access_token;
+  // Evita usar el token de otra cuenta si cambia la sesión mientras una consulta está pendiente.
   if (!token || (expectedUserId && data.session?.user.id !== expectedUserId)) {
     throw new ApiError("unauthenticated", 401);
   }
@@ -31,6 +34,7 @@ export async function request<T>(
     cache: "no-store",
   });
 
+  // El servidor entrega códigos estables; la interfaz traduce incluso errores sin cuerpo JSON.
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     throw new ApiError(typeof error?.code === "string" ? error.code : "unknown", response.status);

@@ -1,16 +1,4 @@
-"""Motor de 4 en Linea (SDJ-20): cuadricula de 6 filas por 7 columnas.
-
-Implementa el contrato `api.engines.Engine` (`start`, `apply`, `project`). Es logica
-pura: no toca la base de datos ni HTTP. Antes de llamar a `apply`, el servicio de
-jugadas (SDJ-13) ya comprobo acceso, revision, sesion activa, partida sin terminar y
-turno; aqui solo se validan las reglas propias del juego.
-
-Estado interno (JSON):
-    grid    lista de 6 filas (la 0 es la de arriba) con 7 casillas: None o el asiento (0/1)
-    turn    asiento con el turno, o None cuando la partida termino
-    winner  asiento ganador, o None
-    over    True cuando la partida termino (victoria o empate)
-"""
+"""El tablero guarda el asiento en cada celda; None identifica celdas libres y turn=None indica fin de ronda."""
 
 from __future__ import annotations
 
@@ -21,9 +9,7 @@ from ..errors import ApiError, ErrorCode
 
 ROWS, COLUMNS, TO_WIN = 6, 7, 4
 
-# Estilo de fichas -> apariencia de (asiento 0, asiento 1). Color y simbolo van juntos para
-# distinguir las fichas sin depender del color. El asiento 0 (anfitrion, mueve primero) usa la
-# primera ficha de cada estilo.
+# Cada asiento conserva su color y símbolo para distinguir fichas sin depender solo del color.
 TOKENS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "sun_moon": (
         {"color": "amber", "symbol": "sun"},
@@ -35,7 +21,6 @@ TOKENS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     ),
 }
 
-# Direcciones de una linea: horizontal, vertical y las dos diagonales.
 DIRECTIONS = ((0, 1), (1, 0), (1, 1), (1, -1))
 
 
@@ -44,7 +29,7 @@ def _invalid(message: str) -> ApiError:
 
 
 def _line_length(grid: list[list[int | None]], row: int, column: int, seat: int) -> int:
-    """Mayor numero de fichas consecutivas de `seat` que pasan por (row, column)."""
+    """Cuenta en ambos sentidos desde la última ficha; cualquier línea nueva pasa por ella."""
     best = 1
     for d_row, d_col in DIRECTIONS:
         count = 1
@@ -57,7 +42,9 @@ def _line_length(grid: list[list[int | None]], row: int, column: int, seat: int)
     return best
 
 
+# Implementa la gravedad, la detección de líneas y la vista autorizada de cuatro en línea.
 class Connect4Engine:
+# La ronda comienza vacía con el turno del anfitrión.
     def start(self, config: dict[str, Any]) -> dict[str, Any]:
         if config.get("tokens") not in TOKENS:
             raise _invalid("Unknown token style.")
@@ -68,23 +55,22 @@ class Connect4Engine:
             "over": False,
         }
 
+# La jugada se calcula sobre una copia para no alterar el estado si falla la validación.
     def apply(self, state: dict[str, Any], config: dict[str, Any], seat: int, action: dict[str, Any]) -> dict[str, Any]:
-        # La accion solo puede ser `drop` con una columna: nada de fijar la fila.
+        # La fila la decide el motor, no el cliente.
         if set(action) != {"type", "column"} or action["type"] != "drop":
             raise _invalid("The only action is drop with a column.")
         column = action["column"]
         if isinstance(column, bool) or not isinstance(column, int) or not 0 <= column < COLUMNS:
             raise _invalid("The column does not exist.")
 
-        # Gravedad: la ficha cae a la casilla libre mas baja de la columna.
         row = next((r for r in range(ROWS - 1, -1, -1) if state["grid"][r][column] is None), None)
         if row is None:
             raise ApiError(ErrorCode.COLUMN_FULL, "The column has no free cells.")
 
         new = copy.deepcopy(state)
         new["grid"][row][column] = seat
-        # La victoria se comprueba ANTES que el empate: llenar el tablero con una jugada
-        # ganadora es victoria, no empate.
+        # La última casilla libre también puede completar una línea ganadora.
         if _line_length(new["grid"], row, column, seat) >= TO_WIN:
             new.update(over=True, winner=seat, turn=None)
         elif all(cell is not None for cell in new["grid"][0]):
@@ -93,6 +79,7 @@ class Connect4Engine:
             new["turn"] = 1 - seat
         return new
 
+# Una columna se habilita únicamente para el jugador que tiene el turno y dispone de espacio.
     def project(self, state: dict[str, Any], config: dict[str, Any], viewer_seat: int) -> dict[str, Any]:
         looks = TOKENS[config["tokens"]]
         cells = []

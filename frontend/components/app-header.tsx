@@ -5,6 +5,7 @@ import { usePlayerProfile } from "@/lib/player-profile";
 import { LanguageSelector } from "./LanguageSelector";
 import { PlayerProfile } from "./player-profile";
 
+// La cabecera cambia el control de idioma por el menú de perfil al autenticar.
 export function AppHeader() {
   const { userId } = usePlayerProfile();
   return (
@@ -16,6 +17,7 @@ export function AppHeader() {
         </span>
         <span>SALÓN DE<br/>JUEGOS</span>
       </Link>
+      {/* Durante la comprobación inicial no se muestran acciones específicas de una cuenta. */}
       {userId ? <PlayerProfile key={userId} /> : userId === null ? <LanguageSelector /> : null}
     </header>
   );

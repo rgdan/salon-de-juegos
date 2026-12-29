@@ -1,15 +1,5 @@
-"""Cierra las tablas de sesion a la API de datos de Supabase.
-
-Supabase expone por defecto las tablas del esquema `public` a los roles `anon` y
-`authenticated` (llave publica). Estas tablas guardan el estado PRIVADO de las
-partidas (por ejemplo el orden real de las cartas de Memoria), asi que:
-
-- se activa Row Level Security SIN politicas: esos roles no ven ninguna fila;
-- se les revocan los permisos de tabla como segunda barrera.
-
-Django se conecta con el rol `postgres`, que ignora RLS, y sigue funcionando.
-En un Postgres sin esos roles solo se activa RLS, que no afecta a quien duena la tabla.
-"""
+"""RLS y permisos protegen el estado privado frente a los roles públicos de Supabase.
+Django conserva el acceso mediante su conexión PostgreSQL como propietario de las tablas."""
 
 from django.db import migrations
 
@@ -32,7 +22,7 @@ def lock_down(apps, schema_editor):
 
 
 def unlock(apps, schema_editor):
-    # Solo se revierte RLS; los permisos revocados no se devuelven a roles publicos a proposito.
+    # La reversión desactiva RLS sin devolver permisos a los roles públicos.
     if schema_editor.connection.vendor != "postgresql":
         return
     for table in TABLES:

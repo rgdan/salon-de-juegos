@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 
+// Las vistas de servidor reciben las credenciales de las cookies de la solicitud actual.
 export async function createClient() {
-    // Supabase consulta la hora al verificar el vencimiento de la sesión.
+    // La expiración del token debe consultarse en cada solicitud, fuera del prerenderizado.
     await connection();
     const cookieStore = await cookies();
 
@@ -21,7 +22,7 @@ export async function createClient() {
                             cookieStore.set(name, value, options)
                         );
                     } catch {
-                        // Las cookies se actualizarán desde el proxy.
+                        // Los Server Components no pueden escribir cookies; el proxy las renueva.
                     }
                 }
             }

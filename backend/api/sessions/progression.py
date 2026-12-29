@@ -1,4 +1,4 @@
-"""Cierre de la ronda dentro de la transacción de la jugada final."""
+"""La ronda y sus puntos se confirman juntos en la transacción de la última jugada."""
 
 from typing import Any
 
@@ -8,6 +8,7 @@ from ..models import GameRound, GameSession, RoundStatus, SessionPhase, SessionS
 from ..profiles.service import credit_points
 
 
+# Cierra la ronda, acredita experiencia y decide si queda otra ronda pendiente.
 def finish_round(session: GameSession, round_: GameRound, result: dict[str, Any]) -> None:
     round_.status = RoundStatus.FINISHED
     round_.result = result
@@ -15,7 +16,7 @@ def finish_round(session: GameSession, round_: GameRound, result: dict[str, Any]
     round_.save(update_fields=["state", "status", "result", "finished_at"])
 
     points = {entry["seat"]: entry["points"] for entry in result["points"]}
-    # Dos sesiones pueden compartir jugadores en asientos invertidos.
+    # El mismo orden de usuarios evita interbloqueos entre sesiones con asientos invertidos.
     for player in sorted(session.participants.all(), key=lambda p: p.user_sub):
         credit_points(player.user_sub, points[player.seat])
 

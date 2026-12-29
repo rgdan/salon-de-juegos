@@ -1,13 +1,9 @@
-"""Serializers de salida: dan forma JSON a lo que devuelven los servicios.
-
-Son una lista blanca. Solo salen los campos declarados aqui, asi que si un
-servicio devolviera estado privado del motor (orden de las cartas, etc.) no
-llegaria al cliente. Reflejan los esquemas de docs/api/openapi.yaml.
-"""
+"""Los campos declarados son la lista blanca del contrato HTTP; el estado privado no se serializa."""
 
 from rest_framework import serializers
 
 
+# El perfil visible contiene preferencias y experiencia, sin exponer el identificador de cuenta.
 class ProfileSerializer(serializers.Serializer):
     nick = serializers.CharField(allow_null=True)
     language = serializers.CharField()
@@ -44,6 +40,7 @@ class ControlSerializer(serializers.Serializer):
     enabled = serializers.BooleanField()
 
 
+# Ambos motores producen la misma estructura de tablero; solo algunos emplean controles de columna.
 class BoardSerializer(serializers.Serializer):
     rows = serializers.IntegerField()
     columns = serializers.IntegerField()
@@ -57,6 +54,7 @@ class RoundResultSerializer(serializers.Serializer):
     points = ScoreSerializer(many=True)
 
 
+# La ronda visible reúne configuración, turno, tablero y acciones permitidas.
 class RoundSerializer(serializers.Serializer):
     game = serializers.CharField()
     config = serializers.DictField()
@@ -64,7 +62,7 @@ class RoundSerializer(serializers.Serializer):
     board = BoardSerializer()
     turn = serializers.IntegerField(allow_null=True)
     score = ScoreSerializer(many=True, allow_null=True)
-    # Cada accion es un objeto pequeno (reveal, hide_pair o drop); se valida al recibirla.
+    # La estructura de la jugada se valida al recibirla, según el tipo de acción.
     available_actions = serializers.ListField(child=serializers.DictField())
     result = RoundResultSerializer(allow_null=True)
 
@@ -79,8 +77,8 @@ class SessionResultSerializer(serializers.Serializer):
     winner_seat = serializers.IntegerField(allow_null=True)
 
 
+# La misma proyección se devuelve después de consultar o cambiar una sesión.
 class SessionProjectionSerializer(serializers.Serializer):
-    """Forma unica de lectura y de toda mutacion exitosa."""
 
     id = serializers.CharField()
     code = serializers.CharField(allow_null=True)
@@ -96,6 +94,7 @@ class SessionProjectionSerializer(serializers.Serializer):
     result = SessionResultSerializer(allow_null=True)
 
 
+# El listado omite el tablero para no descargar todas las rondas a la vez.
 class SessionSummarySerializer(serializers.Serializer):
     id = serializers.CharField()
     revision = serializers.IntegerField()

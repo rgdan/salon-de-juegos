@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Tokens del tema usados por componentes y clases utilitarias de Tailwind. */
 @theme {
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: ui-monospace, monospace;
@@ -26,6 +27,7 @@
   button:not(:disabled) { @apply cursor-pointer; }
 }
 
+/* Patrones visuales que comparten las pantallas del salón. */
 @layer components {
   .app-container { @apply mx-auto w-full max-w-[1450px] px-[4%] py-7 md:px-[5%] md:py-10; }
   .page-title { @apply text-[clamp(2.7rem,5.8vw,5.7rem)] leading-[.94] font-black tracking-[-.07em] break-words; }

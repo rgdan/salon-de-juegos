@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 
-# `sessions/join/` va antes de `sessions/<id>/` para que "join" no se lea como un id.
+# La ruta join debe preceder al ID dinámico para que Django no la interprete como sesión.
 urlpatterns = [
     path("me/", views.me),
     path("sessions/", views.sessions),
