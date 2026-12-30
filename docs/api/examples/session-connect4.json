@@ -33,7 +33,9 @@
   "round": {
     "game": "connect4",
     "config": {
-      "tokens": "sun_moon"
+      "tokens": "sun_moon",
+      "rows": 6,
+      "columns": 7
     },
     "step": "play",
     "board": {

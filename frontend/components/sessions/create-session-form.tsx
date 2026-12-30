@@ -9,6 +9,22 @@ import type { Admission } from "./use-session-admission";
 
 const MIN_ROUNDS = 2;
 const MAX_ROUNDS = 20;
+// El servidor valida el tamaño de 4 en Línea; estas reglas solo avisan antes de enviar.
+const MIN_SIZE = 3;
+const MAX_SIZE = 20;
+const DEFAULT_ROWS = "6";
+const DEFAULT_COLUMNS = "7";
+// La cadena ganadora es fija; su configuración es otra historia y cambiará la última regla.
+const TO_WIN = 4;
+
+type PlanRound = { id: number; option: number; rows: string; columns: string };
+
+// Los campos se guardan como texto para poder borrarlos mientras se escribe.
+function sizeError(rows: string, columns: string): "sizeRange" | "sizeTooSmall" | null {
+  const sizes = [rows, columns].map((value) => (value.trim() === "" ? NaN : Number(value)));
+  if (sizes.some((size) => !Number.isInteger(size) || size < MIN_SIZE || size > MAX_SIZE)) return "sizeRange";
+  return Math.max(...sizes) < TO_WIN ? "sizeTooSmall" : null;
+}
 // El catálogo enumera las configuraciones que acepta actualmente el API.
 const options: RoundConfig[] = [
   { game: "memory", config: { pairs: 6 } },
@@ -24,18 +40,26 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const t = useTranslations("Lobby");
   const gameName = useTranslations("Session");
   const { sending, submit, error, clearError } = admission;
-  const [rounds, setRounds] = useState([
-    { id: 0, option: 0 },
-    { id: 1, option: 2 },
+  const [rounds, setRounds] = useState<PlanRound[]>([
+    { id: 0, option: 0, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS },
+    { id: 1, option: 2, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS },
   ]);
   // Los IDs locales permanecen estables al añadir, eliminar y reordenar rondas.
   const nextId = useRef(2);
 
   // Cualquier cambio del plan invalida el error de un envío anterior.
-  function update(next: typeof rounds) {
+  function update(next: PlanRound[]) {
     clearError();
     setRounds(next);
   }
+
+  // Una ronda nueva empieza con el tablero clásico, aunque luego cambie de juego.
+  function newRound(option: number): PlanRound {
+    return { id: nextId.current++, option, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS };
+  }
+
+  // Solo las rondas de 4 en Línea tienen tamaño que revisar.
+  const sizeProblem = rounds.some(({ option, rows, columns }) => options[option].game === "connect4" && sizeError(rows, columns));
 
   // Mueve la ronda completa para conservar su configuración al reordenar.
   function move(index: number, offset: -1 | 1) {
@@ -49,13 +73,18 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   function create(event: SubmitEvent<HTMLFormElement>) {
     // Se evita el envío HTML tradicional porque la sesión se crea mediante el API.
     event.preventDefault();
-    if (rounds.length < MIN_ROUNDS || rounds.length > MAX_ROUNDS) return;
-    void submit(() => createSession(rounds.map(({ option }) => options[option])));
+    if (rounds.length < MIN_ROUNDS || rounds.length > MAX_ROUNDS || sizeProblem) return;
+    // El tamaño elegido viaja dentro de la configuración de cada ronda de 4 en Línea.
+    const plan = rounds.map(({ option, rows, columns }): RoundConfig => {
+      const item = options[option];
+      return item.game === "connect4" ? { ...item, config: { ...item.config, rows: Number(rows), columns: Number(columns) } } : item;
+    });
+    void submit(() => createSession(plan));
   }
 
   // Conserva las configuraciones existentes al cambiar la cantidad de rondas.
   function resize(count: number) {
-    update(Array.from({ length: count }, (_, index) => rounds[index] ?? { id: nextId.current++, option: 0 }));
+    update(Array.from({ length: count }, (_, index) => rounds[index] ?? newRound(0)));
   }
 
   return (
@@ -93,10 +122,13 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
               </div>
               <p className="text-muted-foreground">{t("range", { min: MIN_ROUNDS, max: MAX_ROUNDS })}</p>
               <ol className="grid gap-3">
-                {rounds.map(({ id, option }, index) => {
+                {rounds.map(({ id, option, rows, columns }, index) => {
                   const number = index + 1;
                   const selected = options[option];
                   const memory = selected.game === "memory";
+                  const problem = memory ? null : sizeError(rows, columns);
+                  // Cada ronda conserva sus propias medidas al editar otra.
+                  const setSize = (field: "rows" | "columns", value: string) => update(rounds.map((row, i) => i === index ? { ...row, [field]: value } : row));
                   // Solo reemplaza la configuración de la fila que se está editando.
                   const choose = (value: number) => update(rounds.map((row, i) => i === index ? { ...row, option: value } : row));
                   return (
@@ -118,7 +150,23 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                             ))}
                           </select>
                         </label>
-                        {/* Los tamaños personalizados aún no forman parte del contrato del API. */}
+                        {!memory && (
+                          <div className="grid min-w-0 grid-cols-2 gap-3 sm:col-span-2">
+                            {([["rows", "boardRows", rows], ["columns", "boardColumns", columns]] as const).map(([field, label, value]) => (
+                              <label key={field} className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                                <span>{t(label)} <span className="sr-only">{number}</span></span>
+                                <input className="field" type="number" inputMode="numeric" min={MIN_SIZE} max={MAX_SIZE} step={1} value={value}
+                                  aria-invalid={problem !== null} aria-describedby={`size-${id}`}
+                                  onChange={/* El texto se conserva tal cual; el servidor decide si el tamaño es válido. */ (event) => setSize(field, event.target.value)} />
+                              </label>
+                            ))}
+                            <p id={`size-${id}`} role={problem ? "alert" : undefined}
+                              className={`col-span-2 text-sm ${problem ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                              {t(problem ?? "sizeHint", { min: MIN_SIZE, max: MAX_SIZE, chain: TO_WIN })}
+                            </p>
+                          </div>
+                        )}
+                        {/* Los tamaños personalizados de Memoria aún no forman parte del contrato del API. */}
                         <Button variant="outline" disabled className="justify-between whitespace-normal sm:col-span-2">
                           <span>{memory ? t("customSize") : t("connectN")}</span><small>{t("soon")}</small>
                         </Button>
@@ -134,7 +182,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                 })}
               </ol>
               {/* Añadir una ronda usa Memoria de seis pares como configuración inicial. */}
-              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, { id: nextId.current++, option: 0 }])}><Plus /> {t("add")}</Button>
+              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, newRound(0)])}><Plus /> {t("add")}</Button>
             </section>
           </div>
           {/* El resumen lee el mismo plan editable y refleja sus cambios antes de enviarlo. */}
@@ -142,13 +190,13 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
             <p className="text-xs font-bold tracking-widest">{t("summary").toUpperCase()}</p>
             <h2 className="section-title">{t("rounds", { count: rounds.length })}</h2>
             <ol className="grid max-h-80 list-inside list-decimal gap-2 overflow-auto text-sm">
-              {rounds.map(({ id, option }) => {
+              {rounds.map(({ id, option, rows, columns }) => {
                 const item = options[option];
-                return <li key={id}>{gameName(item.game)} · {item.game === "memory" ? t("pairs", { count: item.config.pairs }) : t(item.config.tokens)}</li>;
+                return <li key={id}>{gameName(item.game)} · {item.game === "memory" ? t("pairs", { count: item.config.pairs }) : `${t(item.config.tokens)} · ${t("boardSize", { rows, columns })}`}</li>;
               })}
             </ol>
             {error && <p role="alert" className="bg-connect p-3 text-sm text-foreground">{error}</p>}
-            <Button type="submit" variant="outline" className="min-h-11 w-full text-foreground" disabled={sending}>{sending ? t("creating") : t("create")} ↗</Button>
+            <Button type="submit" variant="outline" className="min-h-11 w-full text-foreground" disabled={sending || sizeProblem}>{sending ? t("creating") : t("create")} ↗</Button>
             <p className="text-sm">{t("inviteHint")}</p>
           </aside>
         </fieldset>
