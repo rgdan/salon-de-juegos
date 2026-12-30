@@ -10,8 +10,8 @@ from ..errors import ApiError, ErrorCode
 # El tablero clásico es 6 x 7; el anfitrión puede elegir de 3 a 20 filas y columnas.
 DEFAULT_ROWS, DEFAULT_COLUMNS = 6, 7
 MIN_SIZE, MAX_SIZE = 3, 20
-# La longitud de la cadena sigue fija; su configuración queda para una historia aparte.
-TO_WIN = 4
+# Las rondas anteriores conservan la regla clásica de cuatro fichas.
+DEFAULT_TO_WIN = 4
 
 # Cada asiento conserva su color y símbolo para distinguir fichas sin depender solo del color.
 TOKENS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
@@ -32,14 +32,14 @@ def _invalid(message: str) -> ApiError:
     return ApiError(ErrorCode.INVALID_MOVE, message)
 
 
-def size_error(rows: Any, columns: Any) -> str | None:
+def size_error(rows: Any, columns: Any, to_win: Any = None) -> str | None:
     """Regla única del tamaño: la comparten el validador de la API y el motor."""
     for value in (rows, columns):
         if isinstance(value, bool) or not isinstance(value, int) or not MIN_SIZE <= value <= MAX_SIZE:
             return f"Rows and columns must be integers from {MIN_SIZE} to {MAX_SIZE}."
-    # Con una cadena de cuatro, un tablero de 3 x 3 no admitiría ninguna victoria.
-    if max(rows, columns) < TO_WIN:
-        return f"At least one dimension must be {TO_WIN} or more."
+    # La cadena debe caber en al menos una dirección horizontal o vertical.
+    if to_win is not None and (type(to_win) is not int or not MIN_SIZE <= to_win <= max(rows, columns)):
+        return f"Winning length must be an integer from {MIN_SIZE} to {max(rows, columns)}."
     return None
 
 
@@ -59,7 +59,7 @@ def _line_length(grid: list[list[int | None]], row: int, column: int, seat: int)
     return best
 
 
-# Implementa la gravedad, la detección de líneas y la vista autorizada de cuatro en línea.
+# Implementa la gravedad, la detección de líneas y la vista autorizada de Conecta N.
 class Connect4Engine:
 # La ronda comienza vacía con el turno del anfitrión.
     def start(self, config: dict[str, Any]) -> dict[str, Any]:
@@ -68,7 +68,7 @@ class Connect4Engine:
         # Sin medidas en la configuración (rondas anteriores) se usa el tablero clásico.
         rows = config.get("rows", DEFAULT_ROWS)
         columns = config.get("columns", DEFAULT_COLUMNS)
-        if message := size_error(rows, columns):
+        if message := size_error(rows, columns, config.get("to_win")):
             raise _invalid(message)
         return {
             "grid": [[None] * columns for _ in range(rows)],
@@ -94,7 +94,7 @@ class Connect4Engine:
         new = copy.deepcopy(state)
         new["grid"][row][column] = seat
         # La última casilla libre también puede completar una línea ganadora.
-        if _line_length(new["grid"], row, column, seat) >= TO_WIN:
+        if _line_length(new["grid"], row, column, seat) >= config.get("to_win", min(DEFAULT_TO_WIN, max(rows, columns))):
             new.update(over=True, winner=seat, turn=None)
         elif all(cell is not None for cell in new["grid"][0]):
             new.update(over=True, winner=None, turn=None)

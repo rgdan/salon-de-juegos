@@ -9,21 +9,24 @@ import type { Admission } from "./use-session-admission";
 
 const MIN_ROUNDS = 2;
 const MAX_ROUNDS = 20;
-// El servidor valida el tamaño de 4 en Línea; estas reglas solo avisan antes de enviar.
+// El servidor valida el tamaño de Conecta N; estas reglas solo avisan antes de enviar.
 const MIN_SIZE = 3;
 const MAX_SIZE = 20;
 const DEFAULT_ROWS = "6";
 const DEFAULT_COLUMNS = "7";
-// La cadena ganadora es fija; su configuración es otra historia y cambiará la última regla.
-const TO_WIN = 4;
+// Sin un objetivo elegido, la cadena clásica es de cuatro salvo en 3 × 3.
+function winningLength(rows: string, columns: string, toWin: string | null) {
+  return toWin ?? (Number(rows) === 3 && Number(columns) === 3 ? "3" : "4");
+}
 
-type PlanRound = { id: number; option: number; rows: string; columns: string };
+type PlanRound = { id: number; option: number; rows: string; columns: string; toWin: string | null };
 
 // Los campos se guardan como texto para poder borrarlos mientras se escribe.
-function sizeError(rows: string, columns: string): "sizeRange" | "sizeTooSmall" | null {
+function sizeError(rows: string, columns: string, toWin: string | null): "sizeRange" | "chainRange" | null {
   const sizes = [rows, columns].map((value) => (value.trim() === "" ? NaN : Number(value)));
   if (sizes.some((size) => !Number.isInteger(size) || size < MIN_SIZE || size > MAX_SIZE)) return "sizeRange";
-  return Math.max(...sizes) < TO_WIN ? "sizeTooSmall" : null;
+  const chain = Number(winningLength(rows, columns, toWin));
+  return !Number.isInteger(chain) || chain < MIN_SIZE || chain > Math.max(...sizes) ? "chainRange" : null;
 }
 // El catálogo enumera las configuraciones que acepta actualmente el API.
 const options: RoundConfig[] = [
@@ -41,8 +44,8 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const gameName = useTranslations("Session");
   const { sending, submit, error, clearError } = admission;
   const [rounds, setRounds] = useState<PlanRound[]>([
-    { id: 0, option: 0, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS },
-    { id: 1, option: 2, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS },
+    { id: 0, option: 0, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
+    { id: 1, option: 2, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
   ]);
   // Los IDs locales permanecen estables al añadir, eliminar y reordenar rondas.
   const nextId = useRef(2);
@@ -55,11 +58,11 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
 
   // Una ronda nueva empieza con el tablero clásico, aunque luego cambie de juego.
   function newRound(option: number): PlanRound {
-    return { id: nextId.current++, option, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS };
+    return { id: nextId.current++, option, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null };
   }
 
-  // Solo las rondas de 4 en Línea tienen tamaño que revisar.
-  const sizeProblem = rounds.some(({ option, rows, columns }) => options[option].game === "connect4" && sizeError(rows, columns));
+  // Solo las rondas de Conecta N tienen tamaño que revisar.
+  const sizeProblem = rounds.some(({ option, rows, columns, toWin }) => options[option].game === "connect4" && sizeError(rows, columns, toWin));
 
   // Mueve la ronda completa para conservar su configuración al reordenar.
   function move(index: number, offset: -1 | 1) {
@@ -74,10 +77,10 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
     // Se evita el envío HTML tradicional porque la sesión se crea mediante el API.
     event.preventDefault();
     if (rounds.length < MIN_ROUNDS || rounds.length > MAX_ROUNDS || sizeProblem) return;
-    // El tamaño elegido viaja dentro de la configuración de cada ronda de 4 en Línea.
-    const plan = rounds.map(({ option, rows, columns }): RoundConfig => {
+    // El tamaño elegido viaja dentro de la configuración de cada ronda de Conecta N.
+    const plan = rounds.map(({ option, rows, columns, toWin }): RoundConfig => {
       const item = options[option];
-      return item.game === "connect4" ? { ...item, config: { ...item.config, rows: Number(rows), columns: Number(columns) } } : item;
+      return item.game === "connect4" ? { ...item, config: { ...item.config, rows: Number(rows), columns: Number(columns), to_win: Number(winningLength(rows, columns, toWin)) } } : item;
     });
     void submit(() => createSession(plan));
   }
@@ -122,13 +125,13 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
               </div>
               <p className="text-muted-foreground">{t("range", { min: MIN_ROUNDS, max: MAX_ROUNDS })}</p>
               <ol className="grid gap-3">
-                {rounds.map(({ id, option, rows, columns }, index) => {
+                {rounds.map(({ id, option, rows, columns, toWin }, index) => {
                   const number = index + 1;
                   const selected = options[option];
                   const memory = selected.game === "memory";
-                  const problem = memory ? null : sizeError(rows, columns);
+                  const problem = memory ? null : sizeError(rows, columns, toWin);
                   // Cada ronda conserva sus propias medidas al editar otra.
-                  const setSize = (field: "rows" | "columns", value: string) => update(rounds.map((row, i) => i === index ? { ...row, [field]: value } : row));
+                  const setSize = (field: "rows" | "columns" | "toWin", value: string) => update(rounds.map((row, i) => i === index ? { ...row, [field]: value } : row));
                   // Solo reemplaza la configuración de la fila que se está editando.
                   const choose = (value: number) => update(rounds.map((row, i) => i === index ? { ...row, option: value } : row));
                   return (
@@ -151,7 +154,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                           </select>
                         </label>
                         {!memory && (
-                          <div className="grid min-w-0 grid-cols-2 gap-3 sm:col-span-2">
+                          <div className="grid min-w-0 grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-3">
                             {([["rows", "boardRows", rows], ["columns", "boardColumns", columns]] as const).map(([field, label, value]) => (
                               <label key={field} className="grid min-w-0 gap-1.5 text-sm font-semibold">
                                 <span>{t(label)} <span className="sr-only">{number}</span></span>
@@ -160,16 +163,22 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                                   onChange={/* El texto se conserva tal cual; el servidor decide si el tamaño es válido. */ (event) => setSize(field, event.target.value)} />
                               </label>
                             ))}
+                            <label className="col-span-2 grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1">
+                              <span>{t("chainLength")} <span className="sr-only">{number}</span></span>
+                              <input className="field" type="number" inputMode="numeric" min={MIN_SIZE} max={Math.max(Number(rows), Number(columns)) || MAX_SIZE} step={1}
+                                value={winningLength(rows, columns, toWin)} aria-invalid={problem === "chainRange"} aria-describedby={`size-${id}`}
+                                onChange={(event) => setSize("toWin", event.target.value)} />
+                            </label>
                             <p id={`size-${id}`} role={problem ? "alert" : undefined}
-                              className={`col-span-2 text-sm ${problem ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
-                              {t(problem ?? "sizeHint", { min: MIN_SIZE, max: MAX_SIZE, chain: TO_WIN })}
+                              className={`col-span-full text-sm ${problem ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                              {t(problem ?? "sizeHint", { min: MIN_SIZE, max: MAX_SIZE, chain: Math.max(Number(rows), Number(columns)) })}
                             </p>
                           </div>
                         )}
                         {/* Los tamaños personalizados de Memoria aún no forman parte del contrato del API. */}
-                        <Button variant="outline" disabled className="justify-between whitespace-normal sm:col-span-2">
-                          <span>{memory ? t("customSize") : t("connectN")}</span><small>{t("soon")}</small>
-                        </Button>
+                        {memory && <Button variant="outline" disabled className="justify-between whitespace-normal sm:col-span-2">
+                          <span>{t("customSize")}</span><small>{t("soon")}</small>
+                        </Button>}
                       </div>
                       {/* El orden del plan se cambia por posición; los límites impiden salir de la lista. */}
                       <div className="col-start-2 flex justify-end gap-1 sm:col-start-3 sm:flex-col">
@@ -190,9 +199,9 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
             <p className="text-xs font-bold tracking-widest">{t("summary").toUpperCase()}</p>
             <h2 className="section-title">{t("rounds", { count: rounds.length })}</h2>
             <ol className="grid max-h-80 list-inside list-decimal gap-2 overflow-auto text-sm">
-              {rounds.map(({ id, option, rows, columns }) => {
+              {rounds.map(({ id, option, rows, columns, toWin }) => {
                 const item = options[option];
-                return <li key={id}>{gameName(item.game)} · {item.game === "memory" ? t("pairs", { count: item.config.pairs }) : `${t(item.config.tokens)} · ${t("boardSize", { rows, columns })}`}</li>;
+                return <li key={id}>{gameName(item.game)} · {item.game === "memory" ? t("pairs", { count: item.config.pairs }) : `${t(item.config.tokens)} · ${t("boardSize", { rows, columns })} · ${t("chainGoal", { count: winningLength(rows, columns, toWin) })}`}</li>;
               })}
             </ol>
             {error && <p role="alert" className="bg-connect p-3 text-sm text-foreground">{error}</p>}

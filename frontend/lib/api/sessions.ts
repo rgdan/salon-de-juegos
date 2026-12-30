@@ -7,7 +7,7 @@ type Score = { seat: Seat; points: number };
 
 export type RoundConfig =
   | { game: "memory"; config: { pairs: 6 | 8 } }
-  | { game: "connect4"; config: { tokens: "sun_moon" | "circle_diamond"; rows?: number; columns?: number } };
+  | { game: "connect4"; config: { tokens: "sun_moon" | "circle_diamond"; rows?: number; columns?: number; to_win?: number } };
 
 export type Cell = {
   row: number;
@@ -37,8 +37,8 @@ export type SessionProjection = SessionSummary & {
   next_game: Game | null;
   round: {
     game: Game;
-    // Las rondas creadas antes de poder elegir el tamaño no guardan filas ni columnas.
-    config: { pairs?: 6 | 8; tokens?: "sun_moon" | "circle_diamond"; rows?: number; columns?: number };
+    // Las rondas creadas antes de poder elegir el tamaño pueden omitir las dimensiones y el objetivo de victoria.
+    config: { pairs?: 6 | 8; tokens?: "sun_moon" | "circle_diamond"; rows?: number; columns?: number; to_win?: number };
     step: "play" | "hide_pending" | "over";
     turn: Seat | null;
     score: Score[] | null;

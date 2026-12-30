@@ -17,4 +17,4 @@ SWR consulta cada 2 segundos en espera o en juego, y cada 10 segundos cuando la 
 
 ## Tablero y reglas
 
-Los adaptadores de [Memoria y 4 en Línea](../../frontend/games/) traducen símbolos y acciones para el mismo tablero. Django decide el turno, la validez de la jugada y el resultado.
+Los adaptadores de [Memoria y Conecta N](../../frontend/games/) traducen símbolos y acciones para el mismo tablero. Django decide el turno, la validez de la jugada y el resultado.

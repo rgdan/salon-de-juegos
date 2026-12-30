@@ -50,12 +50,12 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
     else status = round?.turn === session.viewer_seat ? "yourTurn" : "opponentTurn";
   }
 
-  // La ficha del usuario se muestra solo en cuatro en línea; Memoria usa cartas.
+  // La ficha del usuario se muestra solo en Conecta N; Memoria usa cartas.
   const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
 
   const config = round?.game === "memory" && round.config.pairs
     ? lobby("pairs", { count: round.config.pairs })
-    : round?.config.tokens && lobby(round.config.tokens);
+    : round?.config.tokens && `${lobby(round.config.tokens)} · ${lobby("chainGoal", { count: round.config.to_win ?? 4 })}`;
 
   return (
     <main className="app-container flex-1 max-sm:py-4">
