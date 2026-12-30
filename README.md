@@ -11,7 +11,7 @@ Un salón web para dos jugadores. Crea una sesión, comparte el código de ingre
 | Juego | Objetivo |
 | --- | --- |
 | **Memoria de colores** | Encuentra pares de colores. |
-| **4 en Línea** | Alinea cuatro fichas en horizontal, vertical o diagonal. |
+| **Conecta N** | Alinea la cantidad elegida de fichas en horizontal, vertical o diagonal. |
 
 El perfil guarda el nick, idioma, puntos y nivel. El salón está disponible en español e inglés.
 

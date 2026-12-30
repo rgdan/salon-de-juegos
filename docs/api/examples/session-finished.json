@@ -35,7 +35,8 @@
     "config": {
       "tokens": "circle_diamond",
       "rows": 6,
-      "columns": 7
+      "columns": 7,
+      "to_win": 4
     },
     "step": "over",
     "board": {
