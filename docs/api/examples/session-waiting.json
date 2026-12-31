@@ -8,7 +8,8 @@
   "players": [
     {
       "seat": 0,
-      "nick": "Luna"
+      "nick": "Luna",
+      "automatic": false
     }
   ],
   "progress": {
