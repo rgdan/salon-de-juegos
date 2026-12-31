@@ -8,7 +8,7 @@ from typing import Any
 
 from ..errors import ApiError, ErrorCode
 
-COLUMNS = 4
+# Los índices de las ocho primeras parejas ya existen en rondas guardadas.
 PAIRS = (
     {"color": "red", "symbol": "circle"},
     {"color": "blue", "symbol": "triangle"},
@@ -18,6 +18,16 @@ PAIRS = (
     {"color": "teal", "symbol": "cross"},
     {"color": "orange", "symbol": "heart"},
     {"color": "pink", "symbol": "hexagon"},
+    {"color": "blue", "symbol": "letter_a"},
+    {"color": "green", "symbol": "letter_b"},
+    {"color": "red", "symbol": "letter_c"},
+    {"color": "purple", "symbol": "letter_d"},
+    {"color": "amber", "symbol": "letter_e"},
+    {"color": "teal", "symbol": "letter_f"},
+    {"color": "orange", "symbol": "letter_g"},
+    {"color": "pink", "symbol": "letter_h"},
+    {"color": "blue", "symbol": "letter_j"},
+    {"color": "green", "symbol": "letter_k"},
 )
 
 
@@ -25,13 +35,29 @@ def _invalid(message: str) -> ApiError:
     return ApiError(ErrorCode.INVALID_MOVE, message)
 
 
-def _position(action: dict[str, Any], rows: int) -> int:
+def dimensions(config: dict[str, Any]) -> tuple[int, int]:
+    if set(config) == {"pairs"}:
+        pairs = config["pairs"]
+        if type(pairs) is not int or pairs not in (6, 8):
+            raise _invalid("Legacy memory boards require 6 or 8 pairs.")
+        return pairs // 2, 4
+    if set(config) != {"rows", "columns"}:
+        raise _invalid("Provide either pairs or both rows and columns.")
+    rows, columns = config["rows"], config["columns"]
+    if any(type(size) is not int or not 3 <= size <= 6 for size in (rows, columns)):
+        raise _invalid("Rows and columns must be integers from 3 to 6.")
+    if rows * columns % 2:
+        raise _invalid("The board must have an even number of cards.")
+    return rows, columns
+
+
+def _position(action: dict[str, Any], rows: int, columns: int) -> int:
     if set(action) != {"type", "row", "column"} or action["type"] != "reveal":
         raise _invalid("Expected reveal with a row and column.")
     row, column = action["row"], action["column"]
-    if type(row) is not int or type(column) is not int or not (0 <= row < rows and 0 <= column < COLUMNS):
+    if type(row) is not int or type(column) is not int or not (0 <= row < rows and 0 <= column < columns):
         raise _invalid("The card position does not exist.")
-    return row * COLUMNS + column
+    return row * columns + column
 
 
 def _result(scores: list[int]) -> dict[str, Any]:
@@ -46,11 +72,9 @@ def _result(scores: list[int]) -> dict[str, Any]:
 
 # Implementa la búsqueda de pares y decide cuándo cambiar de turno o mantenerlo.
 class MemoryEngine:
-# La cantidad de cartas depende de los pares elegidos, con un orden privado por ronda.
     def start(self, config: dict[str, Any]) -> dict[str, Any]:
-        pairs = config.get("pairs")
-        if set(config) != {"pairs"} or type(pairs) is not int or pairs not in (6, 8):
-            raise _invalid("Memory requires 6 or 8 pairs.")
+        rows, columns = dimensions(config)
+        pairs = rows * columns // 2
         cards = list(range(pairs)) * 2
         # El orden no debe ser predecible para ninguno de los jugadores.
         SystemRandom().shuffle(cards)
@@ -61,7 +85,6 @@ class MemoryEngine:
             "turn": 0,
         }
 
-# Si hay un par fallido pendiente, primero debe ocultarse; ningún otro movimiento es válido.
     def apply(self, state: dict[str, Any], config: dict[str, Any], seat: int, action: dict[str, Any]) -> dict[str, Any]:
         if state["turn"] is None:
             raise _invalid("This round is over.")
@@ -76,7 +99,7 @@ class MemoryEngine:
             revealed.clear()
             return new
 
-        index = _position(action, len(new["cards"]) // COLUMNS)
+        index = _position(action, *dimensions(config))
         if index in revealed or new["matched"][index] is not None:
             raise _invalid("Only hidden cards can be revealed.")
         revealed.append(index)
@@ -95,15 +118,15 @@ class MemoryEngine:
             new["turn"] = None
         return new
 
-# La proyección oculta las identidades de cartas tapadas y las acciones de otros asientos.
     def project(self, state: dict[str, Any], config: dict[str, Any], viewer_seat: int) -> dict[str, Any]:
+        rows, columns = dimensions(config)
         turn = state["turn"]
         step = "over" if turn is None else "hide_pending" if len(state["revealed"]) == 2 else "play"
         can_play = turn is not None and turn == viewer_seat
         actions = [{"type": "hide_pair"}] if can_play and step == "hide_pending" else []
         cells = []
         for index, owner in enumerate(state["matched"]):
-            row, column = divmod(index, COLUMNS)
+            row, column = divmod(index, columns)
             if owner is not None:
                 status = "matched"
             elif index in state["revealed"]:
@@ -125,9 +148,9 @@ class MemoryEngine:
         scores = [state["matched"].count(s) // 2 for s in (0, 1)]
         return {
             "game": "memory",
-            "config": {"pairs": config["pairs"]},
+            "config": dict(config),
             "step": step,
-            "board": {"rows": len(cells) // COLUMNS, "columns": COLUMNS, "cells": cells, "controls": None},
+            "board": {"rows": rows, "columns": columns, "cells": cells, "controls": None},
             "turn": turn,
             "score": [{"seat": s, "points": scores[s]} for s in (0, 1)],
             "available_actions": actions,
