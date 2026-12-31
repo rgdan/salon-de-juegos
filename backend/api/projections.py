@@ -14,6 +14,7 @@ class ProfileSerializer(serializers.Serializer):
 class PlayerSerializer(serializers.Serializer):
     seat = serializers.IntegerField()
     nick = serializers.CharField(allow_null=True)
+    automatic = serializers.BooleanField()
 
 
 class ScoreSerializer(serializers.Serializer):

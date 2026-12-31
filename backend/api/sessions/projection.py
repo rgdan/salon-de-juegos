@@ -7,6 +7,7 @@ from typing import Any
 
 from .. import engines
 from ..models import GameSession, RoundStatus, SessionPhase, SessionStatus
+from .automatic import AUTOMATIC_SUB
 from .transactions import Access
 
 SEATS = (0, 1)
@@ -33,7 +34,8 @@ def session_result(session: GameSession, totals: list[dict[str, int]]) -> dict[s
 
 def _players(session: GameSession) -> list[dict[str, Any]]:
     # El API aún no consulta perfiles de otros jugadores.
-    return [{"seat": p.seat, "nick": None} for p in sorted(session.participants.all(), key=lambda p: p.seat)]
+    players = sorted(session.participants.all(), key=lambda p: p.seat)
+    return [{"seat": p.seat, "nick": None, "automatic": p.user_sub == AUTOMATIC_SUB} for p in players]
 
 
 def _progress(session: GameSession) -> dict[str, int]:

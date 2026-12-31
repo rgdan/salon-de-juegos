@@ -15,8 +15,8 @@ from .transactions import locked_session, read_session
 # Agrupa las mutaciones de sesión en transacciones y devuelve únicamente proyecciones visibles.
 class DatabaseSessionService:
     @transaction.atomic
-    def create(self, actor: str, rounds: list[dict[str, Any]]) -> dict[str, Any]:
-        return project(create_session(actor, rounds))
+    def create(self, actor: str, rounds: list[dict[str, Any]], mode: str = "two_players") -> dict[str, Any]:
+        return project(create_session(actor, rounds, mode))
 
     @transaction.atomic
     def join(self, actor: str, code: str) -> dict[str, Any]:
