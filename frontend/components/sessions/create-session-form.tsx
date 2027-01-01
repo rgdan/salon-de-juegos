@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, ArrowLeft, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { createSession, type RoundConfig } from "@/lib/api/sessions";
+import { createSession, type MemorySize, type RoundConfig } from "@/lib/api/sessions";
+import { MemorySizeFields, memorySummary } from "./memory-size-fields";
 import type { Admission } from "./use-session-admission";
 
 const MIN_ROUNDS = 2;
@@ -19,7 +20,23 @@ function winningLength(rows: string, columns: string, toWin: string | null) {
   return toWin ?? (Number(rows) === 3 && Number(columns) === 3 ? "3" : "4");
 }
 
-type PlanRound = { id: number; option: number; rows: string; columns: string; toWin: string | null };
+const tokenStyles = ["sun_moon", "circle_diamond"] as const;
+type PlanRound = {
+  id: number;
+  game: RoundConfig["game"];
+  memorySize: MemorySize;
+  tokens: typeof tokenStyles[number];
+  rows: string;
+  columns: string;
+  toWin: string | null;
+};
+
+function newRound(id: number, game: PlanRound["game"] = "memory"): PlanRound {
+  return {
+    id, game, memorySize: { rows: 3, columns: 4 },
+    tokens: "sun_moon", rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null,
+  };
+}
 
 // Los campos se guardan como texto para poder borrarlos mientras se escribe.
 function sizeError(rows: string, columns: string, toWin: string | null): "sizeRange" | "chainRange" | null {
@@ -28,14 +45,6 @@ function sizeError(rows: string, columns: string, toWin: string | null): "sizeRa
   const chain = Number(winningLength(rows, columns, toWin));
   return !Number.isInteger(chain) || chain < MIN_SIZE || chain > Math.max(...sizes) ? "chainRange" : null;
 }
-// El catálogo enumera las configuraciones que acepta actualmente el API.
-const options: RoundConfig[] = [
-  { game: "memory", config: { pairs: 6 } },
-  { game: "memory", config: { pairs: 8 } },
-  { game: "connect4", config: { tokens: "sun_moon" } },
-  { game: "connect4", config: { tokens: "circle_diamond" } },
-];
-
 type Props = { admission: Admission; onCancel: () => void };
 
 // El anfitrión prepara un plan ordenado de rondas; el servidor crea las partidas cuando se necesitan.
@@ -44,8 +53,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const gameName = useTranslations("Session");
   const { sending, submit, error, clearError } = admission;
   const [rounds, setRounds] = useState<PlanRound[]>([
-    { id: 0, option: 0, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
-    { id: 1, option: 2, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
+    newRound(0), newRound(1, "connect4"),
   ]);
   // Los IDs locales permanecen estables al añadir, eliminar y reordenar rondas.
   const nextId = useRef(2);
@@ -56,13 +64,9 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
     setRounds(next);
   }
 
-  // Una ronda nueva empieza con el tablero clásico, aunque luego cambie de juego.
-  function newRound(option: number): PlanRound {
-    return { id: nextId.current++, option, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null };
-  }
-
-  // Solo las rondas de Conecta N tienen tamaño que revisar.
-  const sizeProblem = rounds.some(({ option, rows, columns, toWin }) => options[option].game === "connect4" && sizeError(rows, columns, toWin));
+  const sizeProblem = rounds.some(({ game, memorySize, rows, columns, toWin }) =>
+    game === "memory" ? memorySize.rows * memorySize.columns % 2 !== 0 : sizeError(rows, columns, toWin)
+  );
 
   // Mueve la ronda completa para conservar su configuración al reordenar.
   function move(index: number, offset: -1 | 1) {
@@ -77,17 +81,16 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
     // Se evita el envío HTML tradicional porque la sesión se crea mediante el API.
     event.preventDefault();
     if (rounds.length < MIN_ROUNDS || rounds.length > MAX_ROUNDS || sizeProblem) return;
-    // El tamaño elegido viaja dentro de la configuración de cada ronda de Conecta N.
-    const plan = rounds.map(({ option, rows, columns, toWin }): RoundConfig => {
-      const item = options[option];
-      return item.game === "connect4" ? { ...item, config: { ...item.config, rows: Number(rows), columns: Number(columns), to_win: Number(winningLength(rows, columns, toWin)) } } : item;
+    const plan = rounds.map(({ game, memorySize, tokens, rows, columns, toWin }): RoundConfig => {
+      if (game === "memory") return { game, config: memorySize };
+      return { game, config: { tokens, rows: Number(rows), columns: Number(columns), to_win: Number(winningLength(rows, columns, toWin)) } };
     });
     void submit(() => createSession(plan));
   }
 
   // Conserva las configuraciones existentes al cambiar la cantidad de rondas.
   function resize(count: number) {
-    update(Array.from({ length: count }, (_, index) => rounds[index] ?? newRound(0)));
+    update(Array.from({ length: count }, (_, index) => rounds[index] ?? newRound(nextId.current++)));
   }
 
   return (
@@ -125,34 +128,34 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
               </div>
               <p className="text-muted-foreground">{t("range", { min: MIN_ROUNDS, max: MAX_ROUNDS })}</p>
               <ol className="grid gap-3">
-                {rounds.map(({ id, option, rows, columns, toWin }, index) => {
+                {rounds.map(({ id, game, memorySize, tokens, rows, columns, toWin }, index) => {
                   const number = index + 1;
-                  const selected = options[option];
-                  const memory = selected.game === "memory";
+                  const memory = game === "memory";
                   const problem = memory ? null : sizeError(rows, columns, toWin);
-                  // Cada ronda conserva sus propias medidas al editar otra.
-                  const setSize = (field: "rows" | "columns" | "toWin", value: string) => update(rounds.map((row, i) => i === index ? { ...row, [field]: value } : row));
-                  // Solo reemplaza la configuración de la fila que se está editando.
-                  const choose = (value: number) => update(rounds.map((row, i) => i === index ? { ...row, option: value } : row));
+                  const change = (fields: Partial<PlanRound>) =>
+                    update(rounds.map((row, i) => i === index ? { ...row, ...fields } : row));
+                  const setSize = (field: "rows" | "columns" | "toWin", value: string) => change({ [field]: value });
                   return (
                     <li key={id} className={`grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 border border-border p-3 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:p-4 ${memory ? "bg-memory" : "bg-connect"}`}>
                       <span className="text-3xl font-black tracking-tight sm:text-4xl" aria-hidden="true">{String(number).padStart(2, "0")}</span>
                       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
                           <span>{t("game")} <span className="sr-only">{number}</span></span>
-                          <select className="field" value={selected.game} onChange={/* Cambiar de juego selecciona su primera configuración válida. */ (event) => choose(event.target.value === "memory" ? 0 : 2)}>
+                          <select className="field" value={game} onChange={event => change({ game: event.target.value === "memory" ? "memory" : "connect4" })}>
                             <option value="memory">{gameName("memory")}</option>
                             <option value="connect4">{gameName("connect4")}</option>
                           </select>
                         </label>
-                        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
-                          {memory ? t("pairCount") : t("tokenStyle")}
-                          <select className="field" value={option} onChange={/* El selector entrega el índice de una configuración del juego actual. */ (event) => choose(Number(event.target.value))}>
-                            {options.map((item, value) => item.game === selected.game && (
-                              <option key={value} value={value}>{item.game === "memory" ? t("pairs", { count: item.config.pairs }) : t(item.config.tokens)}</option>
-                            ))}
-                          </select>
-                        </label>
+                        {memory ? (
+                          <MemorySizeFields size={memorySize} number={number} onChange={size => change({ memorySize: size })} />
+                        ) : (
+                          <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                            {t("tokenStyle")}
+                            <select className="field" value={tokens} onChange={event => change({ tokens: tokenStyles[event.target.selectedIndex] })}>
+                              {tokenStyles.map(style => <option key={style} value={style}>{t(style)}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {!memory && (
                           <div className="grid min-w-0 grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-3">
                             {([["rows", "boardRows", rows], ["columns", "boardColumns", columns]] as const).map(([field, label, value]) => (
@@ -175,10 +178,6 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                             </p>
                           </div>
                         )}
-                        {/* Los tamaños personalizados de Memoria aún no forman parte del contrato del API. */}
-                        {memory && <Button variant="outline" disabled className="justify-between whitespace-normal sm:col-span-2">
-                          <span>{t("customSize")}</span><small>{t("soon")}</small>
-                        </Button>}
                       </div>
                       {/* El orden del plan se cambia por posición; los límites impiden salir de la lista. */}
                       <div className="col-start-2 flex justify-end gap-1 sm:col-start-3 sm:flex-col">
@@ -191,7 +190,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                 })}
               </ol>
               {/* Añadir una ronda usa Memoria de seis pares como configuración inicial. */}
-              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, newRound(0)])}><Plus /> {t("add")}</Button>
+              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, newRound(nextId.current++)])}><Plus /> {t("add")}</Button>
             </section>
           </div>
           {/* El resumen lee el mismo plan editable y refleja sus cambios antes de enviarlo. */}
@@ -199,9 +198,11 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
             <p className="text-xs font-bold tracking-widest">{t("summary").toUpperCase()}</p>
             <h2 className="section-title">{t("rounds", { count: rounds.length })}</h2>
             <ol className="grid max-h-80 list-inside list-decimal gap-2 overflow-auto text-sm">
-              {rounds.map(({ id, option, rows, columns, toWin }) => {
-                const item = options[option];
-                return <li key={id}>{gameName(item.game)} · {item.game === "memory" ? t("pairs", { count: item.config.pairs }) : `${t(item.config.tokens)} · ${t("boardSize", { rows, columns })} · ${t("chainGoal", { count: winningLength(rows, columns, toWin) })}`}</li>;
+              {rounds.map(({ id, game, memorySize, tokens, rows, columns, toWin }) => {
+                const description = game === "memory"
+                  ? memorySummary(memorySize, t)
+                  : `${t(tokens)} · ${t("boardSize", { rows, columns })} · ${t("chainGoal", { count: winningLength(rows, columns, toWin) })}`;
+                return <li key={id}>{gameName(game)} · {description}</li>;
               })}
             </ol>
             {error && <p role="alert" className="bg-connect p-3 text-sm text-foreground">{error}</p>}

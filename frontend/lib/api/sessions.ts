@@ -5,8 +5,10 @@ import type { GameAction, Game } from "@/games";
 type Seat = 0 | 1;
 type Score = { seat: Seat; points: number };
 
+export type MemorySize = { rows: number; columns: number };
+
 export type RoundConfig =
-  | { game: "memory"; config: { pairs: 6 | 8 } }
+  | { game: "memory"; config: { pairs: 6 | 8 } | MemorySize }
   | { game: "connect4"; config: { tokens: "sun_moon" | "circle_diamond"; rows?: number; columns?: number; to_win?: number } };
 
 export type Cell = {

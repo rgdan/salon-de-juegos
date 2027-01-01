@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect, useRef } from "react";
+import { memorySummary } from "@/components/sessions/memory-size-fields";
+import { MemoryAnnouncements } from "@/components/sessions/memory-announcements";
 import { ArrowLeft } from "lucide-react";
 import { GameArt } from "@/components/game-art";
 import { useTranslations } from "next-intl";
@@ -53,9 +56,19 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
   // La ficha del usuario se muestra solo en Conecta N; Memoria usa cartas.
   const token = round?.game === "connect4" && session ? playerToken(round.config.tokens, session.viewer_seat) : null;
 
-  const config = round?.game === "memory" && round.config.pairs
-    ? lobby("pairs", { count: round.config.pairs })
+  const config = round?.game === "memory"
+    ? memorySummary({ rows: round.board.rows, columns: round.board.columns }, lobby)
     : round?.config.tokens && `${lobby(round.config.tokens)} · ${lobby("chainGoal", { count: round.config.to_win ?? 4 })}`;
+
+  const board = useRef<HTMLDivElement>(null);
+  const hiding = useRef(false);
+  useLayoutEffect(() => {
+    if (!hiding.current || sending) return;
+    hiding.current = false;
+    if (document.activeElement === document.body) {
+      board.current?.querySelector<HTMLButtonElement>('button[aria-disabled="false"]')?.focus();
+    }
+  }, [sending, round]);
 
   return (
     <main className="app-container flex-1 max-sm:py-4">
@@ -99,20 +112,28 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
           )}
           {/* El tablero se monta cuando el servidor entrega una ronda, incluso si está suspendida. */}
           {round && display && (
-            <Board<GameAction>
-              game={round.game}
-              rows={round.board.rows}
-              columns={round.board.columns}
-              cells={display.cells}
-              controls={display.controls}
-              onAction={play}
-            />
+            <div ref={board} className="min-w-0">
+              {round.game === "memory" && (
+                <MemoryAnnouncements key={session.progress.index} cells={display.cells} />
+              )}
+              <Board<GameAction>
+                game={round.game}
+                rows={round.board.rows}
+                columns={round.board.columns}
+                cells={display.cells}
+                controls={display.controls}
+                onAction={play}
+              />
+            </div>
           )}
           {token && <p className="text-sm text-muted-foreground">{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
           {round?.step === "hide_pending" && <p role="status">{t("mismatch")}</p>}
           {/* Algunas acciones, como ocultar un par fallido, no pertenecen a una celda. */}
           {display?.extra.map(({ action, label }) => (
-            <Button key={action.type} onClick={() => play(action)}>{label}</Button>
+            <Button key={action.type} onClick={() => {
+              hiding.current = action.type === "hide_pair";
+              void play(action);
+            }}>{label}</Button>
           ))}
           {session && round && <RoundResult session={session} canAdvance={canAdvance} pending={!!sending} onAdvance={advance} />}
         </section>

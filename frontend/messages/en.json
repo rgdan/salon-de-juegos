@@ -31,6 +31,8 @@
     "ranges": "Beginner: 0–9 points · Intermediate: 10–24 · Advanced: 25+"
   },
   "Lobby": {
+    "cards": "{count} cards",
+    "oddBoard": "The number of cards must be even. Choose an even number of rows or columns.",
     "code": "Join code",
     "join": "Join",
     "joining": "Joining…",
@@ -137,6 +139,7 @@
     "passwordCharacters": "Include an uppercase letter, a lowercase letter and a symbol."
   },
   "Session": {
+    "letter": "letter {symbol}",
     "position": "Game {current} of {total}",
     "matchedPairs": "Pairs found",
     "earned": "Points this game",

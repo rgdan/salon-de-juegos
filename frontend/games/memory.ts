@@ -7,6 +7,8 @@ export type MemoryAction =
 const SYMBOLS: Record<string, string> = {
   circle: "●", triangle: "▲", square: "■", star: "★",
   diamond: "◆", cross: "✚", heart: "♥", hexagon: "⬢",
+  letter_a: "A", letter_b: "B", letter_c: "C", letter_d: "D", letter_e: "E",
+  letter_f: "F", letter_g: "G", letter_h: "H", letter_j: "J", letter_k: "K",
 };
 const COLORS: Record<string, string> = {
   red: "#dc2626", blue: "#2563eb", green: "#15803d", amber: "#b45309",
@@ -17,16 +19,20 @@ const COLORS: Record<string, string> = {
 export const memory: GameAdapter = (board, actions, t) => ({
   cells: board.cells.map(({ row, column, state, appearance }) => {
     // Las cartas ocultas no revelan apariencia, ni siquiera en la descripción accesible.
-    const visible = state !== "hidden" && appearance;
-    const value = visible
-      ? t("memoryCard", { state: t(state), color: t(appearance.color), symbol: t(appearance.symbol) })
-      : t("hidden");
+    const visible = (state === "revealed" || state === "matched") && appearance;
     const symbol = visible ? SYMBOLS[appearance.symbol] ?? appearance.symbol : "?";
+    const value = visible ? t("memoryCard", {
+      state: t(state),
+      color: t(appearance.color),
+      symbol: appearance.symbol.startsWith("letter_") ? t("letter", { symbol }) : t(appearance.symbol),
+    }) : t("hidden");
     return {
       row,
       column,
       label: t("cell", { row: row + 1, column: column + 1, value }),
-      content: state === "matched" ? `${symbol} ✓` : symbol,
+      content: symbol,
+      revealed: state === "revealed",
+      matched: state === "matched",
       color: visible ? COLORS[appearance.color] ?? appearance.color : undefined,
       // El control solo es interactivo si el servidor incluyó reveal para esa posición.
       action: actions.find((action) => action.type === "reveal" && action.row === row && action.column === column),

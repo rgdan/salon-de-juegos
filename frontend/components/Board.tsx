@@ -7,6 +7,8 @@ type BoardCell<Action> = {
   label: string;
   content: string;
   color?: string;
+  matched?: boolean;
+  revealed?: boolean;
   action?: Action;
 };
 
@@ -57,7 +59,7 @@ export function Board<Action>({ game, rows, columns, cells, controls, onAction }
           className={`grid gap-1.5 sm:gap-2 ${connect ? "rounded-lg bg-primary p-2 shadow-[0_6px_#142e72] sm:p-3" : ""}`}
           style={{ gridTemplateColumns, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
         >
-          {orderedCells.map(({ row, column, label, content, color, action }) => {
+          {orderedCells.map(({ row, column, label, content, color, action, matched }) => {
             // CSS Grid cuenta desde uno, mientras las coordenadas del API empiezan en cero.
             const position = {
               gridRow: row + 1, gridColumn: column + 1,
@@ -69,14 +71,18 @@ export function Board<Action>({ game, rows, columns, cells, controls, onAction }
               ? `grid aspect-square place-items-center rounded-full bg-[#193779] font-bold shadow-inner ${dense ? "text-base sm:text-xl" : "text-xl sm:text-3xl"}`
               : `grid aspect-[1.15] place-items-center rounded border text-xl font-bold sm:aspect-[1.3] sm:text-3xl ${color ? "border-border bg-card" : "border-primary bg-primary text-white shadow-[0_3px_#142e72]"}`;
 
-            // Sin acción autorizada, la celda se muestra como contenido, no como botón enfocable.
-            if (action === undefined) return (
+            if (action === undefined && game !== "memory") return (
               <div key={key} role="img" aria-label={label} className={cellClass} style={position}>{content}</div>
             );
+            // La carta conserva el foco al revelarse y sale del recorrido de Tab.
             return (
               <button key={key} type="button" aria-label={label}
-                className={`${cellClass} min-h-11 transition-transform hover:-translate-y-1 active:scale-[.98] motion-reduce:transform-none`}
-                style={position} onClick={/* En Memoria, el clic envía la acción de revelar asociada a esa celda. */ () => onAction(action)}>{content}</button>
+                aria-disabled={action === undefined} tabIndex={action === undefined ? -1 : 0}
+                className={`${cellClass} relative min-h-11 w-full min-w-0 transition-transform motion-reduce:transform-none ${action === undefined ? "aria-disabled:cursor-default" : "hover:-translate-y-1 active:scale-[.98]"}`}
+                style={position} onClick={action === undefined ? undefined : () => onAction(action)}>
+                {content}
+                {matched && <span aria-hidden="true" className="absolute right-0.5 top-0 text-[0.65rem] leading-none sm:text-sm">✓</span>}
+              </button>
             );
           })}
         </div>
