@@ -6,6 +6,7 @@ from typing import Any
 
 from ..errors import ApiError, ErrorCode
 from ..models import GameSession, SessionPhase, SessionStatus
+from .automatic import AUTOMATIC_SEAT, AUTOMATIC_SUB
 from .lifecycle import HOST_SEAT
 from .rounds import start_round
 from .transactions import Access
@@ -13,14 +14,15 @@ from .transactions import Access
 CODE_ALPHABET = string.ascii_uppercase + string.digits
 MAX_CODE_ATTEMPTS = 5
 GUEST_SEAT = 1
+TWO_PLAYERS, SOLO = "two_players", "solo"
 
 
 def _generate_code() -> str:
     return "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
 
 
-# El anfitrión ocupa el asiento cero desde la creación; la primera ronda espera al invitado.
-def create_session(actor: str, rounds: list[dict[str, Any]]) -> Access:
+# El anfitrión ocupa el asiento cero; en modo individual el rival automático toma el otro y la partida empieza ya.
+def create_session(actor: str, rounds: list[dict[str, Any]], mode: str = TWO_PLAYERS) -> Access:
     for _ in range(MAX_CODE_ATTEMPTS):
         # La restricción única permite reintentar incluso una colisión concurrente.
         session, created = GameSession.objects.get_or_create(
@@ -28,6 +30,13 @@ def create_session(actor: str, rounds: list[dict[str, Any]]) -> Access:
         )
         if created:
             session.participants.create(user_sub=actor, seat=HOST_SEAT)
+            if mode == SOLO:
+                session.participants.create(user_sub=AUTOMATIC_SUB, seat=AUTOMATIC_SEAT)
+                session.status = SessionStatus.ACTIVE
+                session.phase = SessionPhase.PLAYING
+                start_round(session, 0)
+                session.revision += 1
+                session.save(update_fields=["status", "phase", "revision", "updated_at"])
             return Access(session, HOST_SEAT)
     raise ApiError(ErrorCode.CONFLICT, "Could not allocate a session code. Try again.")
 

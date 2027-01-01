@@ -73,6 +73,8 @@
     "summary": "Session summary",
     "rounds": "{count} rounds",
     "inviteHint": "You’ll receive a code to invite your friend.",
+    "soloHint": "You start right away against the automatic opponent. No code needed.",
+    "soloOnlyConnect": "Only Connect N is played against the automatic opponent; Memory rounds were switched to Connect N.",
     "chainLength": "Tokens to win",
     "chainRange": "The goal must be a whole number between {min} and {chain}.",
     "chainGoal": "{count} in a row"
@@ -155,6 +157,7 @@
     "loadingList": "Loading sessions…",
     "noSessions": "You have no sessions yet.",
     "player": "Player {number}",
+    "automaticPlayer": "Automatic opponent",
     "games": "{count} games",
     "active": "Active session",
     "back": "Back to lobby",

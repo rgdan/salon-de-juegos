@@ -1,0 +1,23 @@
+{
+  "mode": "solo",
+  "rounds": [
+    {
+      "game": "connect4",
+      "config": {
+        "tokens": "sun_moon",
+        "rows": 6,
+        "columns": 7,
+        "to_win": 4
+      }
+    },
+    {
+      "game": "connect4",
+      "config": {
+        "tokens": "circle_diamond",
+        "rows": 5,
+        "columns": 6,
+        "to_win": 4
+      }
+    }
+  ]
+}

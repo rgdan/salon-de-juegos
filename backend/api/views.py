@@ -46,7 +46,7 @@ def sessions(request):
     service = DatabaseSessionService()
     if request.method == "POST":
         body = _body(inp.CreateSessionSerializer, request)
-        return _projection(service.create(actor_id(request), [dict(r) for r in body["rounds"]]), status.HTTP_201_CREATED)
+        return _projection(service.create(actor_id(request), [dict(r) for r in body["rounds"]], body["mode"]), status.HTTP_201_CREATED)
     items = service.list(actor_id(request))
     return Response({"results": out.SessionSummarySerializer(items, many=True).data})
 

@@ -8,6 +8,7 @@ from typing import Any
 from .. import engines
 from ..errors import ApiError, ErrorCode
 from ..models import GameRound, RoundStatus, SessionPhase, SessionStatus
+from .automatic import respond
 from .progression import finish_round
 from .transactions import Access
 
@@ -37,6 +38,8 @@ def play(access: Access, action: dict[str, Any]) -> None:
 
     round_.state = engine.apply(copy.deepcopy(round_.state), round_.config, access.seat, action)
     updated = engine.project(round_.state, round_.config, access.seat)
+    # El rival automático juega en la misma transacción, así que nunca queda un turno suyo pendiente.
+    updated = respond(session, round_, updated)
     # Solo la jugada que termina la ronda acredita puntos.
     if updated["step"] == "over":
         finish_round(session, round_, updated["result"])

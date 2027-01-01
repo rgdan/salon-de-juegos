@@ -52,9 +52,9 @@ export function SessionList({ userId }: { userId: string }) {
                 className="flex items-center justify-between gap-3 border border-border bg-card p-4 transition-transform hover:-translate-y-0.5 hover:bg-muted motion-reduce:transform-none">
                 <div className="min-w-0">
                   <p className="truncate font-medium">
-                    {players.map(({ nick, seat }) => {
+                    {players.map(({ nick, seat, automatic }) => {
                       // El API puede omitir el nick; el asiento sigue identificando al jugador.
-                      const name = nick || t("player", { number: seat + 1 });
+                      const name = automatic ? t("automaticPlayer") : nick || t("player", { number: seat + 1 });
                       const points = scores.find(score => score.seat === seat)?.points;
                       return players.length === 2 && points !== undefined ? `${name} (${points})` : name;
                     }).join(" · ")}
