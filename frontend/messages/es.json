@@ -31,6 +31,8 @@
     "ranges": "Principiante: 0–9 puntos · Intermedio: 10–24 · Avanzado: 25 o más"
   },
   "Lobby": {
+    "cards": "{count} cartas",
+    "oddBoard": "El total de cartas debe ser par. Elegí un número par de filas o columnas.",
     "code": "Código de ingreso",
     "join": "Unirse",
     "joining": "Ingresando…",
@@ -139,6 +141,7 @@
     "passwordCharacters": "Incluye una mayúscula, una minúscula y un símbolo."
   },
   "Session": {
+    "letter": "letra {symbol}",
     "position": "Partida {current} de {total}",
     "matchedPairs": "Parejas encontradas",
     "earned": "Puntos de esta partida",

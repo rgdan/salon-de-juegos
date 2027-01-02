@@ -215,6 +215,9 @@ paths:
                 memoria:
                   summary: Memoria 3 × 4 con una carta revelada
                   externalValue: ./examples/session-memory.json
+                memoria_personalizada:
+                  summary: Memoria 3 × 6 con la letra A revelada
+                  externalValue: ./examples/session-memory-custom.json
                 connect4:
                   summary: 4 en Línea 6 × 7 esperando al rival
                   externalValue: ./examples/session-connect4.json
@@ -584,14 +587,36 @@ components:
           hide_pair: '#/components/schemas/HidePairAction'
           drop: '#/components/schemas/DropAction'
     MemoryConfig:
-      type: object
-      required: [pairs]
-      additionalProperties: false
-      properties:
-        pairs:
-          type: integer
-          enum: [6, 8]
-          description: 6 pares para 3 × 4 u 8 pares para 4 × 4.
+      description: |
+        Elegí filas y columnas o usá el formato clásico de 6 pares (3 × 4) u 8 pares (4 × 4).
+        Al menos una dimensión debe ser par. Cada pareja ocupa dos celdas.
+        Las ocho parejas originales conservan sus símbolos. Se agregan letter_a a
+        letter_h, letter_j y letter_k, en ese orden. Las cartas ocultas tienen appearance nulo.
+      oneOf:
+        - type: object
+          required: [pairs]
+          additionalProperties: false
+          properties:
+            pairs:
+              type: integer
+              enum: [6, 8]
+        - type: object
+          required: [rows, columns]
+          additionalProperties: false
+          properties:
+            rows:
+              type: integer
+              minimum: 3
+              maximum: 6
+            columns:
+              type: integer
+              minimum: 3
+              maximum: 6
+          anyOf:
+            - properties:
+                rows: {multipleOf: 2}
+            - properties:
+                columns: {multipleOf: 2}
     Connect4Config:
       type: object
       required: [tokens]
