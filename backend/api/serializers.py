@@ -50,12 +50,6 @@ class CreateSessionSerializer(StrictSerializer):
     # Sin el campo, la sesión espera a un segundo jugador como antes.
     mode = serializers.ChoiceField(choices=("two_players", "solo"), required=False, default="two_players")
 
-    def validate(self, attrs):
-        # Solo Conecta N tiene rival automático.
-        if attrs["mode"] == "solo" and any(r["game"] != "connect4" for r in attrs["rounds"]):
-            raise serializers.ValidationError({"rounds": ["Solo mode only supports connect4 rounds."]})
-        return attrs
-
 
 # Normaliza los códigos a mayúsculas para que coincidan con los generados por el servidor.
 class JoinSerializer(StrictSerializer):

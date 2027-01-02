@@ -41,6 +41,9 @@ class DatabaseSessionService:
 
     def move(self, actor: str, session_id: str, revision: int, action: dict[str, Any]) -> dict[str, Any]:
         with locked_session(session_id, actor, revision=revision) as access:
-            play(access, action)
+            frames = play(access, action)
         # La proyección se construye con la revisión confirmada.
-        return project(access)
+        result = project(access)
+        if frames:
+            result["intermediate_rounds"] = frames
+        return result

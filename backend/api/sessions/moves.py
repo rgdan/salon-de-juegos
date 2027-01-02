@@ -14,7 +14,7 @@ from .transactions import Access
 
 
 # Aplica una jugada a la ronda activa y acredita puntos al alcanzar el resultado terminal.
-def play(access: Access, action: dict[str, Any]) -> None:
+def play(access: Access, action: dict[str, Any]) -> list[dict[str, Any]]:
     session = access.session
     if session.status != SessionStatus.ACTIVE:
         raise ApiError(ErrorCode.SESSION_NOT_ACTIVE, "Moves are only accepted while the session is active.")
@@ -39,9 +39,10 @@ def play(access: Access, action: dict[str, Any]) -> None:
     round_.state = engine.apply(copy.deepcopy(round_.state), round_.config, access.seat, action)
     updated = engine.project(round_.state, round_.config, access.seat)
     # El rival automático juega en la misma transacción, así que nunca queda un turno suyo pendiente.
-    updated = respond(session, round_, updated)
+    updated, frames = respond(session, round_, updated, access.seat)
     # Solo la jugada que termina la ronda acredita puntos.
     if updated["step"] == "over":
         finish_round(session, round_, updated["result"])
     else:
         round_.save(update_fields=["state"])
+    return frames

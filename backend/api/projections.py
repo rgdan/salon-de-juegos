@@ -92,6 +92,7 @@ class SessionProjectionSerializer(serializers.Serializer):
     scores = ScoreSerializer(many=True)
     next_game = serializers.CharField(allow_null=True)
     round = RoundSerializer(allow_null=True)
+    intermediate_rounds = RoundSerializer(many=True, required=False)
     result = SessionResultSerializer(allow_null=True)
 
 
