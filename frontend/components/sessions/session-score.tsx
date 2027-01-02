@@ -21,7 +21,7 @@ export function SessionScore({ session }: { session: SessionProjection }) {
           const player = session.players.find(p => p.seat === seat);
           const own = seat === viewer_seat;
           // El perfil propio está disponible localmente; el rival usa la información de sesión.
-          const name = (own ? profile?.nick : player?.nick) || (player ? t("player", { number: seat + 1 }) : t("waitingPlayer"));
+          const name = player?.automatic ? t("automaticPlayer") : (own ? profile?.nick : player?.nick) || (player ? t("player", { number: seat + 1 }) : t("waitingPlayer"));
           // Solo se resalta al jugador con el turno en una sesión activa.
           const active = session.status === "active" && session.phase === "playing" && round?.turn === seat;
           const token = round?.game === "connect4" ? playerToken(round.config.tokens, seat) : null;

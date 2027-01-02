@@ -75,6 +75,8 @@
     "summary": "Resumen de sesión",
     "rounds": "{count} rondas",
     "inviteHint": "Recibirás un código para invitar a tu compañero.",
+    "soloHint": "Empiezas de inmediato contra el rival automático. No hace falta código.",
+    "soloOnlyConnect": "Contra el rival automático solo se juega Conecta N; las rondas de Memoria pasaron a Conecta N.",
     "chainLength": "Fichas para ganar",
     "chainRange": "El objetivo debe ser un entero entre {min} y {chain}.",
     "chainGoal": "{count} en línea"
@@ -158,6 +160,7 @@
     "loadingList": "Cargando sesiones…",
     "noSessions": "Todavía no tenés sesiones.",
     "player": "Jugador {number}",
+    "automaticPlayer": "Rival automático",
     "games": "{count} partidas",
     "active": "Sesión activa",
     "back": "Volver al salón",

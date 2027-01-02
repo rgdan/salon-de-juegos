@@ -10,7 +10,7 @@ El [contrato OpenAPI](../api/openapi.yaml) define campos, estados y códigos de 
 | --- | --- |
 | `GET health/` | Comprobar que Django responde. |
 | `GET / PATCH me/` | Leer el perfil o cambiar nick e idioma. |
-| `GET / POST sessions/` | Listar sesiones propias o crear una. |
+| `GET / POST sessions/` | Listar sesiones propias o crear una, con `mode` opcional: `two_players` (por defecto) o `solo`. |
 | `POST sessions/join/` | Ingresar con un código. |
 | `GET sessions/{id}/` | Leer la proyección de un participante. |
 | `POST sessions/{id}/moves/` | Enviar una acción de juego con `revision`. |

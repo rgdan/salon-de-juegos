@@ -5,7 +5,7 @@
   "status": "active",
   "phase": "playing",
   "viewer_seat": 0,
-  "players": [{"seat": 0, "nick": "Luna"}, {"seat": 1, "nick": "Alex"}],
+  "players": [{"seat": 0, "nick": "Luna", "automatic": false}, {"seat": 1, "nick": "Alex", "automatic": false}],
   "progress": {"index": 0, "total": 2},
   "scores": [{"seat": 0, "points": 0}, {"seat": 1, "points": 0}],
   "next_game": null,

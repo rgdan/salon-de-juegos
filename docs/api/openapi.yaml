@@ -103,6 +103,11 @@ paths:
         La lista debe tener al menos dos partidas y los parámetros de cada una deben estar entre
         las opciones del juego; si no, responde `400`. El servidor genera el código de seis
         caracteres, que solo recibe el anfitrión mientras la sesión espera.
+
+        Con `mode: solo` el rival es automático: ocupa el asiento `1`, la sesión nace `active` con
+        la primera ronda en juego y no hay código ni sala de espera. Solo admite partidas
+        `connect4`; con otro juego responde `400`. Sin `mode`, o con `two_players`, se espera
+        al segundo jugador como siempre.
       requestBody:
         required: true
         content:
@@ -113,9 +118,12 @@ paths:
               mixta:
                 summary: Memoria y 4 en Línea
                 externalValue: ./examples/create-session-request.json
+              contra_automatico:
+                summary: Dos rondas de Conecta N contra el rival automático
+                externalValue: ./examples/create-session-request-solo.json
       responses:
         '201':
-          description: Sesión creada, en espera del segundo jugador.
+          description: Sesión creada. En espera del segundo jugador, o ya en juego si el modo es `solo`.
           content:
             application/json:
               schema:
@@ -123,6 +131,8 @@ paths:
               examples:
                 en_espera:
                   externalValue: ./examples/session-waiting.json
+                contra_automatico:
+                  externalValue: ./examples/session-solo.json
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -437,12 +447,15 @@ components:
           $ref: '#/components/schemas/Language'
     Player:
       type: object
-      required: [seat, nick]
+      required: [seat, nick, automatic]
       properties:
         seat:
           $ref: '#/components/schemas/Seat'
         nick:
           type: [string, 'null']
+        automatic:
+          type: boolean
+          description: "`true` para el rival automático de una sesión `solo`; el cliente lo muestra como rival, sin perfil."
     Score:
       type: object
       required: [seat, points]
@@ -850,6 +863,13 @@ components:
       required: [rounds]
       additionalProperties: false
       properties:
+        mode:
+          type: string
+          enum: [two_players, solo]
+          default: two_players
+          description: |
+            `two_players` espera a un segundo jugador con el código. `solo` coloca al rival
+            automático en el asiento `1` y empieza de inmediato; todas las partidas deben ser `connect4`.
         rounds:
           type: array
           minItems: 2

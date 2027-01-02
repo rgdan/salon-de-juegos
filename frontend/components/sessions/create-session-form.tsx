@@ -52,6 +52,9 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const t = useTranslations("Lobby");
   const gameName = useTranslations("Session");
   const { sending, submit, error, clearError } = admission;
+  // En modo individual el rival es automático y todas las rondas son de Conecta N.
+  const [solo, setSolo] = useState(false);
+  const [converted, setConverted] = useState(false);
   const [rounds, setRounds] = useState<PlanRound[]>([
     newRound(0), newRound(1, "connect4"),
   ]);
@@ -67,6 +70,16 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const sizeProblem = rounds.some(({ game, memorySize, rows, columns, toWin }) =>
     game === "memory" ? memorySize.rows * memorySize.columns % 2 !== 0 : sizeError(rows, columns, toWin)
   );
+
+  // Al elegir al rival automático, las rondas de Memoria pasan a Conecta N y se avisa del cambio.
+  function chooseMode(next: boolean) {
+    if (next === solo) return;
+    clearError();
+    setSolo(next);
+    const hadMemory = next && rounds.some(({ game }) => game === "memory");
+    setConverted(hadMemory);
+    if (hadMemory) setRounds(rounds.map((row) => row.game === "memory" ? { ...row, game: "connect4" } : row));
+  }
 
   // Mueve la ronda completa para conservar su configuración al reordenar.
   function move(index: number, offset: -1 | 1) {
@@ -85,12 +98,12 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
       if (game === "memory") return { game, config: memorySize };
       return { game, config: { tokens, rows: Number(rows), columns: Number(columns), to_win: Number(winningLength(rows, columns, toWin)) } };
     });
-    void submit(() => createSession(plan));
+    void submit(() => createSession(plan, solo ? "solo" : "two_players"));
   }
 
   // Conserva las configuraciones existentes al cambiar la cantidad de rondas.
   function resize(count: number) {
-    update(Array.from({ length: count }, (_, index) => rounds[index] ?? newRound(nextId.current++)));
+    update(Array.from({ length: count }, (_, index) => rounds[index] ?? newRound(nextId.current++, solo ? "connect4" : "memory")));
   }
 
   return (
@@ -104,17 +117,20 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
         <fieldset disabled={sending} className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
           <legend className="sr-only">{t("title")}</legend>
           <div className="grid min-w-0 gap-6">
-            {/* Por ahora solo se admite dos jugadores; la opción individual queda deshabilitada. */}
+            {/* Dos jugadores sigue disponible; contra la computadora solo ofrece Conecta N. */}
             <section className="grid gap-3">
               <h2 className="section-title">{t("players")}</h2>
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="flex min-h-16 items-center justify-between gap-2 border-2 border-primary bg-memory p-3 font-semibold">
+                <Button variant="outline" aria-pressed={!solo} onClick={() => chooseMode(false)}
+                  className={`min-h-16 justify-between whitespace-normal font-semibold ${solo ? "" : "border-2 border-primary bg-memory"}`}>
                   {t("twoPlayers")} <span>1 vs 2</span>
-                </div>
-                <Button variant="outline" disabled className="min-h-16 justify-between whitespace-normal">
-                  <span>{t("computer")}</span><small>{t("soon")}</small>
+                </Button>
+                <Button variant="outline" aria-pressed={solo} onClick={() => chooseMode(true)}
+                  className={`min-h-16 justify-between whitespace-normal font-semibold ${solo ? "border-2 border-primary bg-memory" : ""}`}>
+                  <span>{t("computer")}</span> <span>1 vs PC</span>
                 </Button>
               </div>
+              {converted && <p role="status" className="text-sm font-semibold">{t("soloOnlyConnect")}</p>}
             </section>
             <section className="grid gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,8 +157,8 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
                           <span>{t("game")} <span className="sr-only">{number}</span></span>
-                          <select className="field" value={game} onChange={event => change({ game: event.target.value === "memory" ? "memory" : "connect4" })}>
-                            <option value="memory">{gameName("memory")}</option>
+                          <select className="field" value={game} onChange={event => change({ game: !solo && event.target.value === "memory" ? "memory" : "connect4" })}>
+                            <option value="memory" disabled={solo}>{gameName("memory")}</option>
                             <option value="connect4">{gameName("connect4")}</option>
                           </select>
                         </label>
@@ -189,14 +205,15 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                   );
                 })}
               </ol>
-              {/* Añadir una ronda usa Memoria de seis pares como configuración inicial. */}
-              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, newRound(nextId.current++)])}><Plus /> {t("add")}</Button>
+              {/* Las rondas nuevas respetan el modo de juego y su configuración inicial. */}
+              <Button variant="outline" className="w-full min-h-11" disabled={rounds.length === MAX_ROUNDS} onClick={() => update([...rounds, newRound(nextId.current++, solo ? "connect4" : "memory")])}><Plus /> {t("add")}</Button>
             </section>
           </div>
           {/* El resumen lee el mismo plan editable y refleja sus cambios antes de enviarlo. */}
           <aside className="grid gap-4 bg-foreground p-6 text-background lg:sticky lg:top-5">
             <p className="text-xs font-bold tracking-widest">{t("summary").toUpperCase()}</p>
             <h2 className="section-title">{t("rounds", { count: rounds.length })}</h2>
+            <p className="text-sm font-semibold">{solo ? t("computer") : t("twoPlayers")}</p>
             <ol className="grid max-h-80 list-inside list-decimal gap-2 overflow-auto text-sm">
               {rounds.map(({ id, game, memorySize, tokens, rows, columns, toWin }) => {
                 const description = game === "memory"
@@ -207,7 +224,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
             </ol>
             {error && <p role="alert" className="bg-connect p-3 text-sm text-foreground">{error}</p>}
             <Button type="submit" variant="outline" className="min-h-11 w-full text-foreground" disabled={sending || sizeProblem}>{sending ? t("creating") : t("create")} ↗</Button>
-            <p className="text-sm">{t("inviteHint")}</p>
+            <p className="text-sm">{t(solo ? "soloHint" : "inviteHint")}</p>
           </aside>
         </fieldset>
       </form>

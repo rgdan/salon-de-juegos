@@ -25,7 +25,7 @@ export type SessionSummary = {
   id: string;
   revision: number;
   status: "waiting" | "active" | "suspended" | "cancelled" | "finished";
-  players: { seat: Seat; nick: string | null }[];
+  players: { seat: Seat; nick: string | null; automatic?: boolean }[];
   progress: { index: number; total: number };
   scores: Score[];
   result: Result | null;
@@ -55,8 +55,11 @@ export type SessionProjection = SessionSummary & {
   } | null;
 };
 
-export function createSession(rounds: RoundConfig[]) {
-  return request<SessionProjection>("/sessions/", { rounds });
+export type SessionMode = "two_players" | "solo";
+
+// Sin modo, el servidor espera a un segundo jugador; el modo individual coloca al rival automático.
+export function createSession(rounds: RoundConfig[], mode: SessionMode = "two_players") {
+  return request<SessionProjection>("/sessions/", mode === "solo" ? { rounds, mode } : { rounds });
 }
 
 export function joinSession(code: string) {
