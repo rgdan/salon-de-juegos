@@ -44,7 +44,7 @@ function PlayerRoom({ userId }: { userId: string }) {
     <main className="flex-1">
       <section className="flex min-h-45 items-center justify-between gap-4 overflow-hidden bg-primary px-[4%] py-8 text-white md:min-h-62 md:px-[5%]">
         <div className="min-w-0">
-          <p className="mb-3 text-[11px] font-bold tracking-widest">{t("twoPlayers").toUpperCase()}</p>
+          <p className="mb-3 text-[11px] font-bold tracking-widest">{t("playerModes").toUpperCase()}</p>
           <h1 className="page-title uppercase">{t("headline")}</h1>
           <p className="mt-3 text-sm sm:text-base">{t("intro")}</p>
         </div>

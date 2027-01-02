@@ -29,7 +29,6 @@ function sizeError(rows: string, columns: string, toWin: string | null): "sizeRa
   return !Number.isInteger(chain) || chain < MIN_SIZE || chain > Math.max(...sizes) ? "chainRange" : null;
 }
 // El catálogo enumera las configuraciones que acepta actualmente el API.
-const FIRST_CONNECT_OPTION = 2;
 const options: RoundConfig[] = [
   { game: "memory", config: { pairs: 6 } },
   { game: "memory", config: { pairs: 8 } },
@@ -44,9 +43,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
   const t = useTranslations("Lobby");
   const gameName = useTranslations("Session");
   const { sending, submit, error, clearError } = admission;
-  // En modo individual el rival es automático y todas las rondas son de Conecta N.
   const [solo, setSolo] = useState(false);
-  const [converted, setConverted] = useState(false);
   const [rounds, setRounds] = useState<PlanRound[]>([
     { id: 0, option: 0, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
     { id: 1, option: 2, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null },
@@ -62,22 +59,16 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
 
   // Una ronda nueva empieza con el tablero clásico, aunque luego cambie de juego.
   function newRound(option: number): PlanRound {
-    // Memoria no se juega contra el rival automático.
-    if (solo && options[option].game === "memory") option = FIRST_CONNECT_OPTION;
     return { id: nextId.current++, option, rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, toWin: null };
   }
 
   // Solo las rondas de Conecta N tienen tamaño que revisar.
   const sizeProblem = rounds.some(({ option, rows, columns, toWin }) => options[option].game === "connect4" && sizeError(rows, columns, toWin));
 
-  // Al elegir al rival automático, las rondas de Memoria pasan a Conecta N y se avisa del cambio.
   function chooseMode(next: boolean) {
     if (next === solo) return;
     clearError();
     setSolo(next);
-    const hadMemory = next && rounds.some(({ option }) => options[option].game === "memory");
-    setConverted(hadMemory);
-    if (hadMemory) setRounds(rounds.map((row) => options[row.option].game === "memory" ? { ...row, option: FIRST_CONNECT_OPTION } : row));
   }
 
   // Mueve la ronda completa para conservar su configuración al reordenar.
@@ -117,7 +108,6 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
         <fieldset disabled={sending} className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
           <legend className="sr-only">{t("title")}</legend>
           <div className="grid min-w-0 gap-6">
-            {/* Dos jugadores sigue disponible; contra la computadora solo ofrece Conecta N. */}
             <section className="grid gap-3">
               <h2 className="section-title">{t("players")}</h2>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -130,7 +120,6 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                   <span>{t("computer")}</span> <span>1 vs PC</span>
                 </Button>
               </div>
-              {converted && <p role="status" className="text-sm font-semibold">{t("soloOnlyConnect")}</p>}
             </section>
             <section className="grid gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -160,7 +149,7 @@ export function CreateSessionForm({ admission, onCancel }: Props) {
                         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
                           <span>{t("game")} <span className="sr-only">{number}</span></span>
                           <select className="field" value={selected.game} onChange={/* Cambiar de juego selecciona su primera configuración válida. */ (event) => choose(event.target.value === "memory" ? 0 : 2)}>
-                            <option value="memory" disabled={solo}>{gameName("memory")}</option>
+                            <option value="memory">{gameName("memory")}</option>
                             <option value="connect4">{gameName("connect4")}</option>
                           </select>
                         </label>

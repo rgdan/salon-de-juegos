@@ -72,9 +72,13 @@ export function getSession(id: string, userId: string) {
   return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/`, undefined, "GET", userId);
 }
 
+type MoveResponse = SessionProjection & {
+  intermediate_rounds?: NonNullable<SessionProjection["round"]>[];
+};
+
 // La revisión identifica el estado que vio el jugador al elegir su acción.
 export function submitMove(id: string, revision: number, action: GameAction, userId: string) {
-  return request<SessionProjection>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
+  return request<MoveResponse>(`/sessions/${encodeURIComponent(id)}/moves/`, { revision, action }, "POST", userId);
 }
 
 export type LifecycleAction = "suspend" | "resume" | "cancel" | "advance";

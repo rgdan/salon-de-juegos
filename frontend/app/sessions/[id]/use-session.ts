@@ -6,6 +6,13 @@ import type { GameAction } from "@/games";
 import { ApiError } from "@/lib/api/client";
 import { getSession, sessionAction, submitMove, type LifecycleAction, type SessionProjection } from "@/lib/api/sessions";
 import { usePlayerProfile } from "@/lib/player-profile";
+import { useMemoryReplay } from "./use-memory-replay";
+
+// Una referencia estable evita reiniciar el polling con cada carta de la reproducción.
+function refreshInterval(data?: SessionProjection) {
+  if (data?.status === "finished" || data?.status === "cancelled") return 0;
+  return data?.status === "suspended" ? 10_000 : 2_000;
+}
 
 // Coordina polling, mutaciones y revisión para que ambas pantallas converjan al estado de Django.
 export function useSession(id: string, userId: string) {
@@ -24,16 +31,11 @@ export function useSession(id: string, userId: string) {
     return incoming;
   }
 
-  const { data: session, error: readError, isLoading, mutate } = useSWR(
+  const { data: confirmed, error: readError, isLoading, mutate } = useSWR(
     ["session", userId, id],
     async () => keepNewest(await getSession(id, userId)),
     {
-      // Las sesiones activas requieren sincronización frecuente; las cerradas ya no cambian.
-      refreshInterval: (data) => {
-        if (data?.status === "active" || data?.status === "waiting") return 2_000;
-        if (data?.status === "suspended") return 10_000;
-        return 0;
-      },
+      refreshInterval,
       refreshWhenHidden: false,
       refreshWhenOffline: false,
       revalidateOnFocus: true,
@@ -42,6 +44,7 @@ export function useSession(id: string, userId: string) {
     },
   );
 
+  const { session, playing, start } = useMemoryReplay(confirmed);
   const { profile, retry: refreshProfile, isValidating, saving } = usePlayerProfile();
   const syncedRounds = useRef<number | null>(profile ? 0 : null);
   // El índice y el resultado permiten detectar rondas terminadas incluso si se omitió la pausa.
@@ -64,7 +67,7 @@ export function useSession(id: string, userId: string) {
   }
 
   async function send(action: GameAction | LifecycleAction) {
-    if (!session || pending.current) return;
+    if (!session || pending.current || playing) return;
     if (action === "advance" && !canAdvance) return;
 
     // Bloquea acciones nuevas hasta que llegue la respuesta de la revisión enviada.
@@ -74,9 +77,11 @@ export function useSession(id: string, userId: string) {
     try {
       // SWR recibe la proyección confirmada directamente, sin una actualización optimista.
       await mutate(async () => {
-        const next = typeof action !== "string"
-          ? await submitMove(id, session.revision, action, userId)
-          : await sessionAction(id, session.revision, action, userId);
+        if (typeof action === "string") {
+          return keepNewest(await sessionAction(id, session.revision, action, userId));
+        }
+        const { intermediate_rounds, ...next } = await submitMove(id, session.revision, action, userId);
+        if (intermediate_rounds) start(session, next.revision, intermediate_rounds);
         return keepNewest(next);
       }, { revalidate: false });
     } catch (error) {
@@ -96,7 +101,7 @@ export function useSession(id: string, userId: string) {
     session.viewer_seat === 0 && !!session.next_game && !!session.round?.result;
 
   return {
-    session, readError, isLoading, sending, actionError, refresh, canAdvance,
+    session, readError, isLoading, sending, playing, actionError, refresh, canAdvance,
     play: (action: GameAction) => send(action),
     advance: () => send("advance"),
     act: (action: LifecycleAction) => send(action),

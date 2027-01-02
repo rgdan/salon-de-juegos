@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import type { Cell } from "@/lib/api/sessions";
 import { ArrowLeft } from "lucide-react";
 import { GameArt } from "@/components/game-art";
 import { useTranslations } from "next-intl";
@@ -17,6 +19,20 @@ import { playerToken } from "@/games/connect4";
 import { useErrorMessage } from "@/lib/language";
 import { useSession } from "./use-session";
 
+function MemoryAnnouncements({ cells, labels }: { cells: Cell[]; labels: string[] }) {
+  const [previous, setPrevious] = useState(cells);
+  const [message, setMessage] = useState("");
+  if (previous !== cells) {
+    setPrevious(cells);
+    // Solo se anuncian cambios visibles, nunca la identidad de una carta al ocultarla.
+    const changed = cells.flatMap((cell, index) =>
+      cell.state !== previous[index]?.state && cell.appearance && cell.state !== "hidden"
+        ? [labels[index]] : []);
+    setMessage(changed.join(". "));
+  }
+  return <span className="sr-only" aria-live="polite" aria-atomic="true">{message}</span>;
+}
+
 // Monta la partida con la identidad confirmada para no compartir datos entre cuentas.
 export function SessionScreen({ id }: { id: string }) {
   const { userId } = usePlayerProfile();
@@ -31,11 +47,11 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const t = useTranslations("Session");
   const lobby = useTranslations("Lobby");
   const errorMessage = useErrorMessage();
-  const { session, readError, isLoading, sending, actionError, refresh, play, advance, canAdvance, act } =
+  const { session, readError, isLoading, sending, playing, actionError, refresh, play, advance, canAdvance, act } =
     useSession(id, userId);
   const round = session?.round;
   const canPlay = session?.status === "active" && session.phase === "playing" &&
-    round?.turn === session.viewer_seat && round.step !== "over" && !sending;
+    round?.turn === session.viewer_seat && round.step !== "over" && !sending && !playing;
   // El servidor define las acciones permitidas; durante un envío se deshabilitan todas.
   const actions = canPlay ? round.available_actions : [];
   const display = round ? gameAdapters[round.game](round.board, actions, t) : null;
@@ -45,7 +61,8 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
   const errorCode = error instanceof ApiError ? error.code : "unknown";
   // Un envío pendiente tiene prioridad sobre el turno y el estado confirmado.
   let status = sending ?? (isLoading ? "loading" : session?.status);
-  if (!sending && session?.status === "active") {
+  if (playing) status = "computerPlaying";
+  else if (!sending && session?.status === "active") {
     if (round?.step === "over" || session.phase === "between_rounds") status = "roundOver";
     else status = round?.turn === session.viewer_seat ? "yourTurn" : "opponentTurn";
   }
@@ -109,6 +126,10 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
             />
           )}
           {token && <p className="text-sm text-muted-foreground">{t("youPlay", { token: `${token.glyph} ${t(token.symbol)}` })}</p>}
+          {round?.game === "memory" && display && (
+            <MemoryAnnouncements key={session?.progress.index} cells={round.board.cells}
+              labels={display.cells.map(cell => cell.label)} />
+          )}
           {round?.step === "hide_pending" && <p role="status">{t("mismatch")}</p>}
           {/* Algunas acciones, como ocultar un par fallido, no pertenecen a una celda. */}
           {display?.extra.map(({ action, label }) => (
@@ -118,7 +139,7 @@ function PlayerSession({ id, userId }: { id: string; userId: string }) {
         </section>
         {session && (
           <aside className="grid gap-3 lg:col-start-2 lg:row-start-2">
-            <SessionControls status={session.status} viewerSeat={session.viewer_seat} disabled={!!sending} onAct={act} />
+            <SessionControls status={session.status} viewerSeat={session.viewer_seat} disabled={!!sending || playing} onAct={act} />
           </aside>
         )}
       </div>
